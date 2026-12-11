@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#210813">
+  <title>Прообменник · RUB → VND</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="brand"><span aria-hidden="true">⇄</span> VND BRO</p>
+      <h1>Рубли в донги</h1>
+      <p class="intro">Посмотри, сколько получишь во Вьетнаме.</p>
+    </header>
+    <nav class="tabs" aria-label="Разделы">
+      <button id="open-exchange" type="button" aria-pressed="true">Обмен</button>
+      <button id="open-history" type="button" aria-pressed="false">Мои заявки</button>
+    </nav>
+    <section id="calculator" class="card" aria-label="Калькулятор обмена">
+      <form id="exchange">
+        <div class="amount">
+          <label for="rub">Отдаёшь</label>
+          <div class="row">
+            <input id="rub" name="rub" inputmode="numeric" maxlength="6" value="10000" required aria-describedby="limits">
+            <span class="currency">RUB</span>
+          </div>
+        </div>
+        <div class="presets" aria-label="Быстрый выбор суммы">
+          <button type="button" data-rub="1000">1 000 ₽</button>
+          <button type="button" data-rub="5000">5 000 ₽</button>
+          <button type="button" data-rub="10000">10 000 ₽</button>
+        </div>
+        <div class="arrow" aria-hidden="true">↓</div>
+        <div class="amount receive">
+          <label for="vnd">Получаешь примерно</label>
+          <div class="row">
+            <output id="vnd" for="rub">—</output>
+            <span class="currency">VND</span>
+          </div>
+        </div>
+        <div class="details">
+          <p id="rate">Загружаем демо-курс…</p>
+          <p id="limits"></p>
+        </div>
+        <button id="submit" disabled>Создать тестовую заявку</button>
+        <p id="status" role="status"></p>
+      </form>
+    </section>
+    <section id="history" class="card" aria-labelledby="history-title" hidden>
+      <h2 id="history-title">Мои заявки</h2>
+      <p id="history-status" role="status"></p>
+      <ul id="orders"></ul>
+    </section>
+    <footer>Демо · реальные платежи отключены</footer>
+  </main>
+</body>
+</html>
