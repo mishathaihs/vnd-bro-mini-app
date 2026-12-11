@@ -3,6 +3,8 @@
 const telegram = window.Telegram?.WebApp;
 const form = document.querySelector('#exchange');
 const rub = document.querySelector('#rub');
+const source = document.querySelector('#source-currency');
+const quoteFor = () => config?.currencies?.[source.value] ?? (source.value === 'RUB' ? config : undefined);
 const vnd = document.querySelector('#vnd');
 const status = document.querySelector('#status');
 const submit = document.querySelector('#submit');
@@ -10,9 +12,9 @@ const exchangeButton = document.querySelector('#open-exchange');
 const historyButton = document.querySelector('#open-history');
 const historyStatus = document.querySelector('#history-status');
 const orders = document.querySelector('#orders');
-const number = new Intl.NumberFormat('ru-RU');
-const date = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' });
-const currency = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+let number;
+let date;
+let currency;
 const statusLabels = {
   awaiting_payment: 'Ожидает оплаты',
   paid: 'Оплата подтверждена',
@@ -35,10 +37,11 @@ telegram?.expand();
 
 function update() {
   const amount = /^\d{1,6}$/.test(rub.value.trim()) ? Number(rub.value) : NaN;
-  const valid = Boolean(config && amount >= config.min && amount <= config.max);
+  const selected = quoteFor();
+  const valid = Boolean(selected && amount >= selected.min && amount <= selected.max);
   const feeKopecks = valid ? amount * config.feeBps / 100 : 0;
-  vnd.value = valid ? number.format(Math.floor((amount * 100 - feeKopecks) * config.rate / 100)) : '—';
-  document.querySelector('#fee').textContent = valid ? 'Комиссия: ' + currency.format(feeKopecks / 100) + ' ₽' : '';
+  vnd.value = valid ? number.format(Math.floor((amount * 100 - feeKopecks) * selected.rate / 100)) : '—';
+  document.querySelector('#fee').textContent = valid ? translate('Комиссия: ') + currency.format(feeKopecks / 100) + ' ' + source.value : '';
   submit.disabled = !valid || busy;
   return valid ? amount : null;
 }
@@ -76,10 +79,10 @@ async function showHistory(show) {
   historyButton.setAttribute('aria-pressed', String(show));
   if (!show) return;
   if (!telegram?.initData) {
-    historyStatus.textContent = 'История доступна при запуске из Telegram.';
+    historyStatus.textContent = translate('История доступна при запуске из Telegram.');
     return;
   }
-  historyStatus.textContent = 'Загружаем заявки…';
+  historyStatus.textContent = translate('Загружаем заявки…');
   orders.replaceChildren();
   await refreshHistory(generation);
 }
@@ -94,18 +97,19 @@ async function refreshHistory(generation) {
       const amount = document.createElement('strong');
       const details = document.createElement('small');
       const state = document.createElement('span');
+      const sourceCurrency = entry.currency || 'RUB';
       state.className = 'order-status';
-      amount.textContent = number.format(entry.rub) + ' ₽ → ' + number.format(entry.vnd) + ' ₫';
+      amount.textContent = number.format(entry.rub) + ' ' + sourceCurrency + ' → ' + number.format(entry.vnd) + ' ₫';
       details.textContent = date.format(entry.created);
-      if (entry.feeKopecks != null) details.textContent += ' · комиссия ' + currency.format(entry.feeKopecks / 100) + ' ₽';
-      state.textContent = statusLabels[entry.status] || statusLabels.legacy;
+      if (entry.feeKopecks != null) details.textContent += translate(' · комиссия ') + currency.format(entry.feeKopecks / 100) + ' ' + sourceCurrency;
+      state.textContent = translate(statusLabels[entry.status] || statusLabels.legacy);
       row.append(amount, state, details);
       if (entry.events?.length > 1) {
         const timeline = document.createElement('ol');
         timeline.className = 'timeline';
         for (const event of entry.events) {
           const item = document.createElement('li');
-          item.textContent = statusLabels[event.status];
+          item.textContent = translate(statusLabels[event.status] || statusLabels.legacy);
           timeline.append(item);
         }
         row.append(timeline);
@@ -113,12 +117,12 @@ async function refreshHistory(generation) {
       rows.push(row);
     }
     orders.replaceChildren(...rows);
-    historyStatus.textContent = entries.length ? '' : 'Заявок пока нет.';
+    historyStatus.textContent = entries.length ? '' : translate('Заявок пока нет.');
     if (entries.some(entry => entry.terminal === false)) {
       refreshTimer = setTimeout(() => refreshHistory(generation), 2000);
     }
   } catch (error) {
-    if (generation === historyGeneration) historyStatus.textContent = error.message;
+    if (generation === historyGeneration) historyStatus.textContent = language.value === 'en' ? (english[error.message] || translate('Попробуй ещё раз.')) : error.message;
   }
 }
 
@@ -130,15 +134,15 @@ form.addEventListener('submit', async (event) => {
   const amount = update();
   if (amount === null || busy) return;
   if (!telegram?.initData) {
-    status.textContent = 'Открой Mini App в Telegram, чтобы сохранить заявку.';
+    status.textContent = translate('Открой Mini App в Telegram, чтобы сохранить заявку.');
     return;
   }
   const scenario = new FormData(form).get('scenario');
-  if (pending?.rub !== amount || pending.scenario !== scenario) {
-    pending = { rub: amount, scenario, requestId: crypto.randomUUID() };
+  if (pending?.amount !== amount || pending.currency !== source.value || pending.scenario !== scenario) {
+    pending = { amount, currency: source.value, scenario, requestId: crypto.randomUUID() };
   }
   busy = true;
-  submit.textContent = 'Сохраняем…';
+  submit.textContent = translate('Сохраняем…');
   update();
   try {
     await request('/api/orders', {
@@ -146,13 +150,13 @@ form.addEventListener('submit', async (event) => {
       body: JSON.stringify(pending),
     });
     pending = null;
-    status.textContent = 'Тестовая заявка создана.';
+    status.textContent = translate('Тестовая заявка создана.');
     await showHistory(true);
   } catch (error) {
-    status.textContent = error.message;
+    status.textContent = language.value === 'en' ? (english[error.message] || translate('Попробуй ещё раз.')) : error.message;
   } finally {
     busy = false;
-    submit.textContent = 'Создать тестовую заявку';
+    submit.textContent = translate('Создать тестовую заявку');
     update();
   }
 });
@@ -170,13 +174,123 @@ async function loadConfig() {
     }
     config = await request('/config.json');
     if (!Number.isInteger(config.feeBps)) throw new Error();
-    document.querySelector('#rate').textContent = 'Демо-курс: 1 ₽ = ' + number.format(config.rate) + ' ₫';
-    document.querySelector('#limits').textContent = number.format(config.min) + '–' + number.format(config.max) + ' ₽';
-    update();
+    source.options[1].disabled = !config.currencies?.USD;
+    if (source.options[1].disabled) source.value = 'RUB';
+    renderQuote();
   } catch {
-    document.querySelector('#rate').textContent = 'Курс недоступен';
-    status.textContent = 'Не удалось связаться с сервером. Попробуй обновить страницу.';
+    document.querySelector('#rate').textContent = translate('Курс недоступен');
+    status.textContent = translate('Не удалось связаться с сервером. Попробуй обновить страницу.');
   }
 }
 
+
+const language = document.querySelector('#language');
+const english = {
+  "Валюта отправления": "Source currency",
+  "Обмен на донги": "Exchange to dong",
+  "Демо-курс": "Demo rate",
+  "Открой Mini App заново из Telegram.": "Reopen the Mini App from Telegram.",
+  "Проверь сумму заявки.": "Check the order amount.",
+  "Этот запрос уже сохранён с другими параметрами.": "This request was already saved with different details.",
+  "Не удалось сохранить или загрузить заявку.": "Couldn’t save or load the order.",
+  "Неверные данные заявки.": "Invalid order data.",
+  "Выбери доступный демо-сценарий.": "Choose an available demo scenario.",
+  "Метод недоступен.": "Method unavailable.",
+  "Слишком большой запрос.": "Request too large.",
+  "Рубли в донги": "Rubles to dong",
+  "Посмотри, сколько получишь во Вьетнаме.": "See how much you’ll receive in Vietnam.",
+  "Обмен": "Exchange",
+  "Мои заявки": "My orders",
+  "Отдаёшь": "You send",
+  "К получению после комиссии": "You receive after fees",
+  "Загружаем демо-курс…": "Loading demo rate…",
+  "Сценарий проверки": "Test scenario",
+  "Выплата": "Payout",
+  "Истечение": "Expiry",
+  "Возврат": "Refund",
+  "Создать тестовую заявку": "Create test order",
+  "Демо · реальные платежи отключены": "Demo · live payments disabled",
+  "Разделы": "Sections",
+  "Калькулятор обмена": "Exchange calculator",
+  "Быстрый выбор суммы": "Preset amounts",
+  "Язык": "Language",
+  "Комиссия: ": "Fee: ",
+  " · комиссия ": " · fee ",
+  "История доступна при запуске из Telegram.": "Open the Mini App in Telegram to view your orders.",
+  "Загружаем заявки…": "Loading orders…",
+  "Заявок пока нет.": "No orders yet.",
+  "Открой Mini App в Telegram, чтобы сохранить заявку.": "Open the Mini App in Telegram to save an order.",
+  "Сохраняем…": "Saving…",
+  "Тестовая заявка создана.": "Test order created.",
+  "Курс недоступен": "Rate unavailable",
+  "Не удалось связаться с сервером. Попробуй обновить страницу.": "Couldn’t reach the server. Try refreshing the page.",
+  "Попробуй ещё раз.": "Please try again.",
+  "Ожидает оплаты": "Awaiting payment",
+  "Оплата подтверждена": "Payment confirmed",
+  "Выплата в обработке": "Payout in progress",
+  "Выплата завершена": "Payout complete",
+  "Срок оплаты истёк": "Payment expired",
+  "Выплата не прошла": "Payout failed",
+  "Возврат завершён": "Refund complete",
+  "Демо-заявка создана": "Demo order created"
+};
+const russian = Object.fromEntries(Object.entries(english).map(([ru, en]) => [en, ru]));
+
+function translate(value) {
+  return (language.value === 'en' ? english[value] : russian[value]) ?? value;
+}
+
+function renderLanguage() {
+  document.documentElement.lang = language.value;
+  const locale = language.value === 'en' ? 'en-US' : 'ru-RU';
+  number = new Intl.NumberFormat(locale);
+  date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
+  currency = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  for (const element of document.querySelectorAll('[data-copy]')) element.textContent = translate(element.dataset.copy);
+  for (const element of document.querySelectorAll('[data-label]')) element.setAttribute('aria-label', translate(element.dataset.label));
+  submit.textContent = translate(busy ? 'Сохраняем…' : 'Создать тестовую заявку');
+  status.textContent = translate(status.textContent);
+  renderQuote();
+  if (!document.querySelector('#history').hidden) void showHistory(true);
+}
+
+const defaults = { RUB: [1000, 5000, 10000], USD: [10, 50, 100] };
+
+function renderQuote() {
+  const selected = quoteFor();
+  const rate = document.querySelector('#rate');
+  rate.textContent = selected
+    ? translate('Демо-курс') + ': 1 ' + source.value + ' = ' + number.format(selected.rate) + ' ₫'
+    : translate(rate.textContent);
+  document.querySelector('#limits').textContent = selected
+    ? number.format(selected.min) + '–' + number.format(selected.max) + ' ' + source.value
+    : '';
+  for (const [index, button] of [...document.querySelectorAll('[data-rub]')].entries()) {
+    const amount = defaults[source.value][index];
+    button.dataset.rub = String(amount);
+    button.textContent = number.format(amount) + ' ' + source.value;
+  }
+  update();
+}
+
+source.addEventListener('change', () => {
+  rub.value = String(defaults[source.value][1]);
+  status.textContent = '';
+  renderQuote();
+});
+
+let savedLanguage;
+try { savedLanguage = localStorage.getItem('vndbro-language'); } catch {}
+const telegramLanguage = telegram?.initDataUnsafe?.user?.language_code?.split('-')[0];
+language.value = [new URLSearchParams(location.search).get('lang'), savedLanguage, telegramLanguage].find(value => value === 'ru' || value === 'en') || 'ru';
+language.addEventListener('change', () => {
+  try { localStorage.setItem('vndbro-language', language.value); } catch {}
+  const url = new URL(location.href);
+  if (url.searchParams.has('lang')) {
+    url.searchParams.set('lang', language.value);
+    window.history.replaceState(null, '', url.href);
+  }
+  renderLanguage();
+});
+renderLanguage();
 loadConfig();
