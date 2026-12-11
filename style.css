@@ -40,6 +40,12 @@ output { overflow-wrap: anywhere; }
 .arrow { text-align: center; padding: 6px; color: #ffcadd; font-size: 20px; }
 .details { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 12px; margin: 17px 0; }
 .details p { margin: 0; }
+fieldset { margin: 0 0 16px; padding: 0; border: 0; }
+legend { margin-bottom: 8px; color: #f5cbd9; font-size: 14px; }
+.scenarios { display: flex; flex-wrap: wrap; gap: 8px; }
+.scenarios label { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 10px; border: 1px solid #ffffff31; border-radius: 11px; cursor: pointer; }
+.scenarios label:has(input:checked) { background: #ffffff21; color: #fff5f7; }
+.scenarios input { width: auto; margin: 0; accent-color: #f7b8cf; }
 button { width: 100%; border: 0; border-radius: 15px; min-height: 52px; padding: 12px; background: linear-gradient(115deg, #ffdee9, #efadc4); color: #420d25; font: inherit; font-weight: 700; cursor: pointer; }
 button:disabled { opacity: .56; cursor: default; }
 :focus-visible { outline: 2px solid #ffcadc; outline-offset: 4px; }
@@ -57,3 +63,6 @@ h2 { margin: 0 0 14px; letter-spacing: -.035em; }
 #orders li { display: grid; gap: 6px; padding: 14px; border-radius: 14px; background: #1f081961; }
 #orders small, #history-status { color: #f6c6d5; }
 #history-status:empty { display: none; }
+#orders .order-status { font-size: 14px; color: #ffcee0; }
+#orders .timeline { margin: 3px 0 0; padding-left: 20px; color: #f5cbd9; font-size: 13px; }
+#orders .timeline li { display: list-item; padding: 2px 0; background: transparent; }

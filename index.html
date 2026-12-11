@@ -36,7 +36,7 @@
         </div>
         <div class="arrow" aria-hidden="true">↓</div>
         <div class="amount receive">
-          <label for="vnd">Получаешь примерно</label>
+          <label for="vnd">К получению после комиссии</label>
           <div class="row">
             <output id="vnd" for="rub">—</output>
             <span class="currency">VND</span>
@@ -44,8 +44,17 @@
         </div>
         <div class="details">
           <p id="rate">Загружаем демо-курс…</p>
+          <p id="fee"></p>
           <p id="limits"></p>
         </div>
+        <fieldset>
+          <legend>Сценарий проверки</legend>
+          <div class="scenarios">
+            <label><input name="scenario" type="radio" value="success" checked> Выплата</label>
+            <label><input name="scenario" type="radio" value="expired"> Истечение</label>
+            <label><input name="scenario" type="radio" value="refund"> Возврат</label>
+          </div>
+        </fieldset>
         <button id="submit" disabled>Создать тестовую заявку</button>
         <p id="status" role="status"></p>
       </form>
