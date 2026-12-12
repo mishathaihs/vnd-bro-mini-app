@@ -1,5 +1,10 @@
 const weights = [7, 3, 1];
 const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const readingCorrections = { O: '0', I: '1', L: '1', Z: '2', S: '5', B: '8' };
+
+function numericReading(value) {
+  return value.replace(/[OILZSB]/g, ch => readingCorrections[ch]);
+}
 
 function validDigit(value, digit) {
   const sum = [...value].reduce((total, ch, index) =>
@@ -12,16 +17,26 @@ export function inspectPassportLines(text) {
     .map(line => line.replace(/\s/g, ''))
     .filter(Boolean);
   for (let index = 0; index + 1 < lines.length; index++) {
-    const [upper, lower] = lines.slice(index, index + 2);
+    const [upper, reading] = lines.slice(index, index + 2);
     // OCR often misreads repeated fillers in the name line. Only use it to
     // identify the passport header; verify check digits on the exact lower line.
-    if (!/^P[A-Z<][A-Z<]{3}[A-Z<]{30,49}$/.test(upper) || !/^[A-Z0-9<]{44}$/.test(lower)) continue;
+    if (!/^P[A-Z<][A-Z<]{3}[A-Z0-9<]{24,51}$/.test(upper) || !/^[A-Z0-9<]{44}$/.test(reading)) continue;
+    const domestic = upper.startsWith('PNRUS') && reading.slice(10, 13) === 'RUS' && reading.slice(21, 28) === '<<<<<<<';
+    const lower = (domestic ? numericReading(reading.slice(0, 10)) : reading.slice(0, 9) + numericReading(reading[9]))
+      + reading.slice(10, 13) + numericReading(reading.slice(13, 20)) + reading[20]
+      + (domestic ? reading.slice(21, 28) + numericReading(reading.slice(28, 41)) + reading[41] + numericReading(reading[42])
+        : numericReading(reading.slice(21, 28)) + reading.slice(28, 43))
+      + numericReading(reading[43]);
     const birth = lower.slice(13, 19);
     const expiry = lower.slice(21, 27);
-    if (!/^\d{6}$/.test(birth) || !/^\d{6}$/.test(expiry)) continue;
+    if (!/^\d{6}$/.test(birth)) continue;
+    const layoutValid = domestic
+      ? /^\d{10}$/.test(lower.slice(0, 10)) && /^\d{13}<\d$/.test(lower.slice(28, 43))
+        && validDigit(lower.slice(28, 42), lower[42])
+      : /^\d{6}$/.test(expiry) && validDigit(expiry, lower[27]);
     if (validDigit(lower.slice(0, 9), lower[9])
         && validDigit(birth, lower[19])
-        && validDigit(expiry, lower[27])
+        && layoutValid
         && validDigit(lower.slice(0, 10) + lower.slice(13, 20) + lower.slice(21, 43), lower[43])) {
       return 'recognized';
     }
@@ -52,7 +67,7 @@ export async function scanPassport(file) {
   const bitmap = await createImageBitmap(file);
   let worker;
   try {
-    const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(2, Math.max(1, 1500 / bitmap.width), 2400 / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
@@ -76,6 +91,16 @@ export async function scanPassport(file) {
     const bottom = await worker.recognize(canvas, { rectangle });
     const result = inspectPassportLines(bottom.data.text);
     if (result === 'recognized') return result;
+    const contrast = context.getImageData(0, 0, canvas.width, canvas.height);
+    for (let index = 0; index < contrast.data.length; index += 4) {
+      const luminance = contrast.data[index] * .299 + contrast.data[index + 1] * .587 + contrast.data[index + 2] * .114;
+      const adjusted = (luminance - 128) * 1.45 + 128;
+      contrast.data[index] = contrast.data[index + 1] = contrast.data[index + 2] = adjusted;
+    }
+    context.putImageData(contrast, 0, 0);
+    const retry = await worker.recognize(canvas, { rectangle });
+    if (inspectPassportLines(retry.data.text) === 'recognized') return 'recognized';
+    await worker.setParameters({ tessedit_pageseg_mode: '11' });
     const full = await worker.recognize(canvas);
     return inspectPassportLines(full.data.text);
   } finally {

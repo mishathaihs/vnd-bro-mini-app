@@ -84,7 +84,8 @@ footer { margin-top: 21px; text-align: center; font-size: 13px; }
 .kyc-pick { position: relative; display: flex; align-items: center; cursor: pointer; }
 .kyc-pick:focus-within { outline: 2px solid #ffcadc; outline-offset: 2px; }
 .kyc-pick input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
-#support h3 { margin: 20px 0 8px; font-size: 15px; color: #f5cbd9; }
+.support-faq { margin-top: 18px; padding: 10px; border: 1px solid #ffffff21; border-radius: 16px; background: #1f081961; }
+.support-faq h3 { margin: 0; padding: 4px 4px 10px; font-size: 15px; color: #f5cbd9; }
 #support-questions { display: grid; gap: 6px; }
 #support-questions button, #open-guide { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; background: #ffffff13; color: inherit; text-align: left; font-size: 14px; }
 #support-answer { margin: auto auto 0; width: min(100%, 526px); max-width: 100%; padding: 20px 20px max(20px, env(safe-area-inset-bottom)); border: 1px solid #895167; border-radius: 24px 24px 0 0; background: #42172b; color: #fff5f7; }

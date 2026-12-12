@@ -445,7 +445,7 @@ function renderKyc() {
   kycStep.textContent = translate(selfie ? '2 из 2 · Селфи' : '1 из 2 · Паспорт');
   kycInstruction.textContent = translate(selfie
     ? 'Помести лицо в овал и посмотри прямо в камеру.'
-    : 'Помести страницу загранпаспорта в рамку. Две строки внизу должны быть видны целиком.');
+    : 'Сними разворот с фото горизонтально. Для загранпаспорта и паспорта РФ обе строки внизу должны быть видны целиком.');
   kycStatus.textContent = translate(cameraHint || kycStatuses[kycState]);
   kycBack.textContent = translate(kycState === 'recognized' ? 'Продолжить обмен' : 'К обмену');
   kycSupport.hidden = kycState !== 'review';
@@ -583,7 +583,7 @@ kycConfirmPhoto.addEventListener('click', async () => {
   try {
     const image = await photo;
     clearKycPhoto();
-    const { scanPassport } = await import('./passport-ocr.mjs?v=1');
+    const { scanPassport } = await import('./passport-ocr.mjs?v=2');
     kycState = await scanPassport(image) === 'recognized' ? 'selfie' : 'review';
   } catch {
     kycState = 'error';
@@ -797,7 +797,7 @@ const english = {
   "1 из 2 · Паспорт": "1 of 2 · Passport",
   "2 из 2 · Селфи": "2 of 2 · Selfie",
   "Помести лицо в овал и посмотри прямо в камеру.": "Center your face in the oval and look straight at the camera.",
-  "Помести страницу загранпаспорта в рамку. Две строки внизу должны быть видны целиком.": "Fit the passport page inside the frame. Keep both lines at the bottom fully visible.",
+  "Сними разворот с фото горизонтально. Для загранпаспорта и паспорта РФ обе строки внизу должны быть видны целиком.": "Photograph the photo page horizontally. Keep both lines at the bottom fully visible on international and Russian domestic passports.",
   "Селфи остаётся на устройстве. Сверка лица пока не выполняется.": "The selfie stays on this device. Face matching is not enabled.",
   "Открыть камеру": "Open camera",
   "Сделать снимок": "Take photo",
