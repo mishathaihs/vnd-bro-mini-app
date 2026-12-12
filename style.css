@@ -89,9 +89,9 @@ h2 { margin: 0 0 14px; letter-spacing: -.035em; }
 #orders .timeline { margin: 3px 0 0; padding-left: 20px; color: #f5cbd9; font-size: 13px; }
 #orders .timeline li { display: list-item; padding: 2px 0; background: transparent; }
 
-.topbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.topbar { display: flex; gap: clamp(4px, 1.5vw, 8px); align-items: center; justify-content: space-between; }
 .topbar .brand { gap: 6px; white-space: nowrap; }
-#open-promo-admin { width: auto; min-height: 44px; min-width: 0; padding: 6px 8px; border: 1px solid #ffffff31; border-radius: 11px; background: #ffffff12; color: #ffd0df; font-size: clamp(10px, 3vw, 14px); }
+#open-promo-admin { width: auto; min-height: 44px; min-width: 0; padding: 6px 5px; border: 1px solid #ffffff31; border-radius: 11px; background: #ffffff12; color: #ffd0df; font-size: clamp(10px, 3vw, 14px); overflow-wrap: anywhere; }
 #open-promo-admin[aria-pressed="true"] { background: #ffffff27; color: #fff5f7; }
 #promo-admin h3 { margin: 0; color: #f5cbd9; font-size: 15px; }
 #language { min-height: 44px; padding: 7px 10px; border: 1px solid #ffffff31; border-radius: 11px; background: #351023; color: inherit; font: inherit; }
