@@ -111,3 +111,35 @@ h2 { margin: 0 0 14px; letter-spacing: -.035em; }
 #open-promo-admin[aria-pressed="true"] { background: #ffffff27; color: #fff5f7; }
 #promo-admin h3 { margin: 0; color: #f5cbd9; font-size: 15px; }
 #language { min-height: 44px; padding: 7px 10px; border: 1px solid #ffffff31; border-radius: 11px; background: #351023; color: inherit; font: inherit; }
+
+@keyframes slide-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes sheet-in {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  main > section.card:not([hidden]),
+  .kyc-viewfinder:not([hidden]),
+  .kyc-preview:not([hidden]),
+  .promo[open] > :not(summary) {
+    animation: slide-in 220ms cubic-bezier(.2, .75, .25, 1) both;
+  }
+  #support-answer[open] { animation: sheet-in 250ms cubic-bezier(.2, .75, .25, 1) both; }
+  #support-answer[open]::backdrop { animation: fade-in 190ms ease-out both; }
+  button, .support-contact, .promo summary {
+    transition: transform 110ms ease-out, background-color 150ms ease-out, color 150ms ease-out;
+  }
+  button:not(:disabled):active, .support-contact:active, .promo summary:active {
+    transform: scale(.98);
+  }
+}
