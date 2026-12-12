@@ -86,11 +86,11 @@ footer { margin-top: 21px; text-align: center; font-size: 13px; }
 .kyc-pick input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 #support h3 { margin: 20px 0 8px; font-size: 15px; color: #f5cbd9; }
 #support-questions { display: grid; gap: 6px; }
-#support-questions button { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; background: #ffffff13; color: inherit; text-align: left; font-size: 14px; }
+#support-questions button, #open-guide { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; background: #ffffff13; color: inherit; text-align: left; font-size: 14px; }
 #support-answer { margin: auto auto 0; width: min(100%, 526px); max-width: 100%; padding: 20px 20px max(20px, env(safe-area-inset-bottom)); border: 1px solid #895167; border-radius: 24px 24px 0 0; background: #42172b; color: #fff5f7; }
 #support-answer::backdrop { background: #100611aa; }
 #support-answer p { color: #f5cbd9; line-height: 1.5; }
-#open-guide { margin-top: 10px; }
+#open-guide { margin-bottom: 6px; }
 #welcome-guide { width: min(calc(100% - 28px), 450px); box-sizing: border-box; padding: 18px; border: 1px solid #895167; border-radius: 24px; background: radial-gradient(ellipse at top left, #77304e, #391224 72%); color: #fff5f7; overflow: hidden; }
 #welcome-guide::backdrop { background: #100611bb; }
 .guide-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
