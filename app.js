@@ -12,6 +12,7 @@ const exchangeButton = document.querySelector('#open-exchange');
 const historyButton = document.querySelector('#open-history');
 const historyStatus = document.querySelector('#history-status');
 const orders = document.querySelector('#orders');
+const clearHistory = document.querySelector('#clear-history');
 let number;
 let date;
 let currency;
@@ -32,6 +33,7 @@ let busy = false;
 let pending;
 let historyGeneration = 0;
 let refreshTimer;
+let deleting = false;
 
 telegram?.ready();
 telegram?.expand();
@@ -78,6 +80,7 @@ async function showHistory(show) {
   document.querySelector('#history').hidden = !show;
   exchangeButton.setAttribute('aria-pressed', String(!show));
   historyButton.setAttribute('aria-pressed', String(show));
+  clearHistory.disabled = true;
   if (!show) return;
   if (!telegram?.initData) {
     historyStatus.textContent = translate('История доступна при запуске из Telegram.');
@@ -98,6 +101,11 @@ async function refreshHistory(generation) {
       const amount = document.createElement('strong');
       const details = document.createElement('small');
       const state = document.createElement('span');
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'order-delete';
+      remove.textContent = translate('Удалить заявку');
+      remove.addEventListener('click', () => removeHistory(entry.id));
       const sourceCurrency = entry.currency || 'RUB';
       state.className = 'order-status';
       amount.textContent = number.format(entry.rub) + ' ' + sourceCurrency + ' → ' + number.format(entry.vnd) + ' ₫';
@@ -115,9 +123,11 @@ async function refreshHistory(generation) {
         }
         row.append(timeline);
       }
+      row.append(remove);
       rows.push(row);
     }
     orders.replaceChildren(...rows);
+    clearHistory.disabled = !entries.length || deleting;
     historyStatus.textContent = entries.length ? '' : translate('Заявок пока нет.');
     if (entries.some(entry => entry.terminal === false)) {
       refreshTimer = setTimeout(() => refreshHistory(generation), 2000);
@@ -127,6 +137,33 @@ async function refreshHistory(generation) {
   }
 }
 
+async function removeHistory(id) {
+  if (deleting || !telegram?.initData) return;
+  const message = translate(id ? 'Удалить эту заявку?' : 'Удалить всю историю заявок?');
+  const confirm = telegram?.isVersionAtLeast?.('6.2') && telegram.showConfirm
+    ? callback => telegram.showConfirm(message, callback)
+    : callback => callback(window.confirm(message));
+  deleting = true;
+  try {
+    if (!await new Promise(resolve => confirm(resolve))) return;
+    clearTimeout(refreshTimer);
+    ++historyGeneration;
+    const params = new URLSearchParams(id ? { id } : { all: '1' });
+    await request('/api/orders?' + params, { method: 'DELETE', headers: headers() });
+  } catch {
+    if (!document.querySelector('#history').hidden) {
+      await showHistory(true);
+      historyStatus.textContent = translate('Не удалось удалить заявки.');
+    }
+    return;
+  } finally {
+    deleting = false;
+    clearHistory.disabled = !orders.children.length;
+  }
+  if (!document.querySelector('#history').hidden) await showHistory(true);
+}
+
+clearHistory.addEventListener('click', () => removeHistory());
 exchangeButton.addEventListener('click', () => showHistory(false));
 historyButton.addEventListener('click', () => showHistory(true));
 
@@ -180,7 +217,7 @@ async function loadConfig() {
     renderQuote();
   } catch {
     offline = true;
-    config = { feeBps: 100, currencies: {
+    config = { feeBps: 400, currencies: {
       RUB: { rate: 300, min: 100, max: 100000 },
       USD: { rate: 25000, min: 1, max: 1000 },
     } };
@@ -192,6 +229,11 @@ async function loadConfig() {
 
 const language = document.querySelector('#language');
 const english = {
+  "Очистить историю": "Clear history",
+  "Удалить заявку": "Delete order",
+  "Удалить эту заявку?": "Delete this order?",
+  "Удалить всю историю заявок?": "Delete your entire order history?",
+  "Не удалось удалить заявки.": "Could not delete orders.",
   "Калькулятор работает в демо. Заявки временно недоступны.": "The demo calculator is available. Orders are temporarily unavailable.",
   "Валюта отправления": "Source currency",
   "Обмен на донги": "Exchange to dong",

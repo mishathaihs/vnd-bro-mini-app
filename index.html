@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#210813">
   <title>VND BRO · RUB / USD → VND</title>
-  <link rel="stylesheet" href="style.css?v=usd-en">
+  <link rel="stylesheet" href="style.css?v=history-4pct">
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
-  <script src="app.js?v=demo-offline" defer></script>
+  <script src="app.js?v=history-4pct" defer></script>
 </head>
 <body>
   <main>
@@ -60,7 +60,10 @@
       </form>
     </section>
     <section id="history" class="card" aria-labelledby="history-title" hidden>
-      <h2 id="history-title" data-copy="Мои заявки">Мои заявки</h2>
+      <div class="history-heading">
+        <h2 id="history-title" data-copy="Мои заявки">Мои заявки</h2>
+        <button id="clear-history" class="order-delete" type="button" data-copy="Очистить историю" disabled>Очистить историю</button>
+      </div>
       <p id="history-status" role="status"></p>
       <ul id="orders"></ul>
     </section>
