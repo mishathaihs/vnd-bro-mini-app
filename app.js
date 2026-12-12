@@ -637,7 +637,7 @@ function renderGuide(direction = 0) {
   if (direction && window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
     guideAnimation = guideSlide.animate(
       [{ opacity: .2, transform: 'translateX(' + (direction * 22) + 'px)' }, { opacity: 1, transform: 'translateX(0)' }],
-      { duration: 210, easing: 'cubic-bezier(.2, .75, .25, 1)' },
+      { duration: 320, easing: 'cubic-bezier(.25, .55, .35, 1)' },
     );
   }
 }

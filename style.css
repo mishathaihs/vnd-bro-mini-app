@@ -144,16 +144,17 @@ h2 { margin: 0 0 14px; letter-spacing: -.035em; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  :root { --panel-ease: cubic-bezier(.25, .55, .35, 1); }
   main > section.card:not([hidden]),
   .kyc-viewfinder:not([hidden]),
   .kyc-preview:not([hidden]),
   .promo[open] > :not(summary) {
-    animation: slide-in 220ms cubic-bezier(.2, .75, .25, 1) both;
+    animation: slide-in 320ms var(--panel-ease) both;
   }
-  #support-answer[open] { animation: sheet-in 250ms cubic-bezier(.2, .75, .25, 1) both; }
-  #welcome-guide[open] { animation: slide-in 240ms cubic-bezier(.2, .75, .25, 1) both; }
-  #welcome-guide[open]::backdrop { animation: fade-in 190ms ease-out both; }
-  #support-answer[open]::backdrop { animation: fade-in 190ms ease-out both; }
+  #support-answer[open] { animation: sheet-in 380ms var(--panel-ease) both; }
+  #welcome-guide[open] { animation: slide-in 360ms var(--panel-ease) both; }
+  #welcome-guide[open]::backdrop,
+  #support-answer[open]::backdrop { animation: fade-in 300ms var(--panel-ease) both; }
   button, .support-contact, .promo summary {
     transition: transform 110ms ease-out, background-color 150ms ease-out, color 150ms ease-out;
   }
