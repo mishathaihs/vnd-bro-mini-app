@@ -16,6 +16,18 @@ const promoAdminButton = document.querySelector('#open-promo-admin');
 const calculator = document.querySelector('#calculator');
 const historyPanel = document.querySelector('#history');
 const supportPanel = document.querySelector('#support');
+const kycPanel = document.querySelector('#kyc');
+const kycStatus = document.querySelector('#kyc-status');
+const startKyc = document.querySelector('#start-kyc');
+const kycDemoActions = document.querySelector('#kyc-demo-actions');
+const kycSupport = document.querySelector('#kyc-support');
+const kycStatuses = {
+  idle: 'Проверка ещё не начата',
+  pending: 'Тестовая заявка на проверке',
+  approved: 'Тестовая проверка пройдена',
+  retry: 'Нужна повторная проверка',
+};
+let kycState = 'idle';
 const supportButton = document.querySelector('#open-support');
 const contactSupport = document.querySelector('#contact-support');
 const supportQuestions = document.querySelector('#support-questions');
@@ -280,6 +292,7 @@ async function showTab(tab) {
   historyPanel.hidden = tab !== 'history';
   promoAdmin.hidden = tab !== 'admin';
   supportPanel.hidden = tab !== 'support';
+  kycPanel.hidden = tab !== 'kyc';
   exchangeButton.setAttribute('aria-pressed', String(tab === 'exchange'));
   historyButton.setAttribute('aria-pressed', String(tab === 'history'));
   promoAdminButton.setAttribute('aria-pressed', String(tab === 'admin'));
@@ -379,6 +392,28 @@ exchangeButton.addEventListener('click', () => showTab('exchange'));
 historyButton.addEventListener('click', () => showTab('history'));
 promoAdminButton.addEventListener('click', () => showTab('admin'));
 supportButton.addEventListener('click', () => showTab('support'));
+document.querySelector('#open-kyc').addEventListener('click', () => showTab('kyc'));
+document.querySelector('#kyc-back').addEventListener('click', () => showTab('exchange'));
+kycSupport.addEventListener('click', () => showTab('support'));
+
+function renderKyc() {
+  kycStatus.textContent = translate(kycStatuses[kycState]);
+  startKyc.hidden = kycState === 'pending' || kycState === 'approved';
+  startKyc.textContent = translate(kycState === 'retry' ? 'Повторить проверку' : 'Начать тестовую проверку');
+  kycDemoActions.hidden = kycState !== 'pending';
+  kycSupport.hidden = kycState !== 'retry';
+}
+
+startKyc.addEventListener('click', () => {
+  kycState = 'pending';
+  renderKyc();
+});
+for (const button of kycDemoActions.querySelectorAll('[data-kyc-result]')) {
+  button.addEventListener('click', () => {
+    kycState = button.dataset.kycResult;
+    renderKyc();
+  });
+}
 contactSupport.addEventListener('click', event => {
   if (!telegram?.openTelegramLink) return;
   event.preventDefault();
@@ -507,6 +542,17 @@ async function loadConfig() {
 
 const language = document.querySelector('#language');
 const english = {
+  "Верификация личности": "Identity verification",
+  "Демо-режим. Для проверки используются вымышленные данные.": "Demo mode. This check uses fictional data.",
+  "Начать тестовую проверку": "Start test verification",
+  "Имитировать подтверждение": "Simulate approval",
+  "Имитировать повторную проверку": "Simulate retry request",
+  "Повторить проверку": "Retry verification",
+  "Проверка ещё не начата": "Verification not started",
+  "Тестовая заявка на проверке": "Test verification in review",
+  "Тестовая проверка пройдена": "Test verification approved",
+  "Нужна повторная проверка": "Verification needs to be repeated",
+  "К обмену": "Back to exchange",
   "Админ-панель": "Admin panel",
   "Поддержка": "Support",
   "Связаться с поддержкой": "Contact support",
@@ -623,6 +669,7 @@ function renderLanguage() {
   promoNameStatus.textContent = translate(promoNameStatus.textContent);
   renderAdminCodes();
   renderSupport();
+  renderKyc();
   renderQuote();
   if (!historyPanel.hidden) void showTab('history');
 }

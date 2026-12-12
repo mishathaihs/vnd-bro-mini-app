@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#210813">
   <title>VND BRO · RUB / USD → VND</title>
-  <link rel="stylesheet" href="style.css?v=admin-header-compact">
+  <link rel="stylesheet" href="style.css?v=kyc-demo">
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
-  <script src="app.js?v=rub-million" defer></script>
+  <script src="app.js?v=kyc-demo" defer></script>
 </head>
 <body>
   <main>
@@ -26,6 +26,7 @@
       <button id="open-support" type="button" aria-pressed="false" aria-controls="support" data-copy="Поддержка">Поддержка</button>
     </nav>
     <section id="calculator" class="card" aria-label="Калькулятор обмена" data-label="Калькулятор обмена">
+      <button id="open-kyc" class="order-delete kyc-entry" type="button" data-copy="Верификация личности" aria-controls="kyc">Верификация личности</button>
       <form id="exchange">
         <div class="amount">
           <label for="rub" data-copy="Отдаёшь">Отдаёшь</label>
@@ -70,6 +71,20 @@
       </div>
       <p id="history-status" role="status"></p>
       <ul id="orders"></ul>
+    </section>
+    <section id="kyc" class="card" aria-labelledby="kyc-title" hidden>
+      <h2 id="kyc-title" data-copy="Верификация личности">Верификация личности</h2>
+      <p class="kyc-copy" data-copy="Демо-режим. Для проверки используются вымышленные данные.">Демо-режим. Для проверки используются вымышленные данные.</p>
+      <p id="kyc-status" class="kyc-status" role="status"></p>
+      <button id="start-kyc" type="button" data-copy="Начать тестовую проверку">Начать тестовую проверку</button>
+      <div id="kyc-demo-actions" class="kyc-actions" hidden>
+        <button class="order-delete" type="button" data-kyc-result="approved" data-copy="Имитировать подтверждение">Имитировать подтверждение</button>
+        <button class="order-delete" type="button" data-kyc-result="retry" data-copy="Имитировать повторную проверку">Имитировать повторную проверку</button>
+      </div>
+      <div class="kyc-links">
+        <button id="kyc-back" class="order-delete" type="button" data-copy="К обмену">К обмену</button>
+        <button id="kyc-support" class="order-delete" type="button" data-copy="Поддержка" hidden>Поддержка</button>
+      </div>
     </section>
     <section id="support" class="card" aria-labelledby="support-title" hidden>
       <h2 id="support-title" data-copy="Поддержка">Поддержка</h2>
