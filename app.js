@@ -18,12 +18,15 @@ const historyPanel = document.querySelector('#history');
 const supportPanel = document.querySelector('#support');
 const kycPanel = document.querySelector('#kyc');
 const kycStatus = document.querySelector('#kyc-status');
-const kycDemoActions = document.querySelector('#kyc-demo-actions');
+const passportPhoto = document.querySelector('#passport-photo');
 const kycSupport = document.querySelector('#kyc-support');
 const kycStatuses = {
   idle: 'Проверка ещё не начата',
-  approved: 'Тестовый образец прошёл предварительную проверку.',
-  review: 'Даты не совпадают. Нужна ручная проверка.',
+  reading: 'Распознаём строки паспорта…',
+  recognized: 'Контрольные цифры паспортной строки совпали. Подлинность требует отдельной проверки.',
+  review: 'Строки не удалось прочитать или сверить. Сделай более чёткое фото или обратись в поддержку.',
+  file: 'Выбери фото JPEG, PNG или WebP размером до 12 МБ.',
+  error: 'Не удалось запустить распознавание. Попробуй переоткрыть Mini App.',
 };
 let kycState = 'idle';
 const supportButton = document.querySelector('#open-support');
@@ -399,17 +402,28 @@ function renderKyc() {
   kycSupport.hidden = kycState !== 'review';
 }
 
-const demoDocuments = {
-  consistent: { printedBirthDate: '1990-06-15', encodedBirthDate: '1990-06-15' },
-  mismatch: { printedBirthDate: '1990-06-15', encodedBirthDate: '1990-06-16' },
-};
-for (const button of kycDemoActions.querySelectorAll('[data-kyc-sample]')) {
-  button.addEventListener('click', () => {
-    const sample = demoDocuments[button.dataset.kycSample];
-    kycState = sample.printedBirthDate === sample.encodedBirthDate ? 'approved' : 'review';
+passportPhoto.addEventListener('change', async () => {
+  const file = passportPhoto.files[0];
+  passportPhoto.value = '';
+  if (!file) return;
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 12 * 1024 * 1024) {
+    kycState = 'file';
     renderKyc();
-  });
-}
+    return;
+  }
+  passportPhoto.disabled = true;
+  kycState = 'reading';
+  renderKyc();
+  try {
+    const { scanPassport } = await import('./passport-ocr.mjs?v=1');
+    kycState = await scanPassport(file);
+  } catch {
+    kycState = 'error';
+  } finally {
+    passportPhoto.disabled = false;
+    renderKyc();
+  }
+});
 contactSupport.addEventListener('click', event => {
   if (!telegram?.openTelegramLink) return;
   event.preventDefault();
@@ -539,12 +553,14 @@ async function loadConfig() {
 const language = document.querySelector('#language');
 const english = {
   "Верификация личности": "Identity verification",
-  "Демо-режим. Для проверки используются вымышленные данные.": "Demo mode. This check uses fictional data.",
-  "Проверить тестовый документ": "Check sample document",
-  "Проверить образец с расхождением": "Check sample with conflicting data",
+  "Выбери фото страницы загранпаспорта с двумя строками внизу. Фото обрабатывается на твоём устройстве.": "Choose a photo of the passport page with two lines at the bottom. The photo is processed on your device.",
+  "Фото паспорта": "Passport photo",
   "Проверка ещё не начата": "Verification not started",
-  "Тестовый образец прошёл предварительную проверку.": "This sample passed the initial check.",
-  "Даты не совпадают. Нужна ручная проверка.": "The dates do not match. Manual review is needed.",
+  "Распознаём строки паспорта…": "Reading the passport lines…",
+  "Контрольные цифры паспортной строки совпали. Подлинность требует отдельной проверки.": "Passport check digits match. Authenticity requires a separate check.",
+  "Строки не удалось прочитать или сверить. Сделай более чёткое фото или обратись в поддержку.": "The lines could not be read or validated. Try a clearer photo or contact support.",
+  "Выбери фото JPEG, PNG или WebP размером до 12 МБ.": "Choose a JPEG, PNG or WebP photo up to 12 MB.",
+  "Не удалось запустить распознавание. Попробуй переоткрыть Mini App.": "Could not start recognition. Try reopening the Mini App.",
   "К обмену": "Back to exchange",
   "Админ-панель": "Admin panel",
   "Поддержка": "Support",

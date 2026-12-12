@@ -71,8 +71,9 @@ footer { margin-top: 21px; text-align: center; font-size: 13px; }
 .kyc-entry { margin-bottom: 12px; }
 .kyc-copy, .kyc-status { color: #f5cbd9; font-size: 14px; line-height: 1.45; }
 .kyc-status { padding: 11px 13px; border-radius: 12px; background: #1f081961; }
-.kyc-actions, .kyc-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.kyc-actions[hidden] { display: none; }
+.kyc-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.passport-photo { display: block; margin: 7px 0; font-size: 14px; font-weight: 400; letter-spacing: normal; }
+.passport-photo::file-selector-button { margin-inline-end: 8px; padding: 8px; border: 1px solid #ffffff31; border-radius: 10px; background: #f3b8cb; color: #420d25; cursor: pointer; }
 #support h3 { margin: 20px 0 8px; font-size: 15px; color: #f5cbd9; }
 #support-questions { display: grid; gap: 6px; }
 #support-questions button { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; background: #ffffff13; color: inherit; text-align: left; font-size: 14px; }
