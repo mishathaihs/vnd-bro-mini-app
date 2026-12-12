@@ -18,6 +18,10 @@ const historyPanel = document.querySelector('#history');
 const promoForm = document.querySelector('#create-promo');
 const promoCodes = document.querySelector('#promo-codes');
 const adminStatus = document.querySelector('#admin-status');
+const newPromo = document.querySelector('#new-promo');
+const promoNameStatus = document.querySelector('#promo-name-status');
+let promoNameTimer;
+let promoNameCheck = 0;
 const promoError = 'Промокод может содержать до 32 латинских букв, цифр, дефисов и подчёркиваний.';
 const promoUnavailable = 'Промокод недействителен или больше не доступен.';
 let appliedPromo;
@@ -178,10 +182,14 @@ async function saveAdminPromo(data) {
     await request('/api/promo-admin', {
       method: 'POST', headers: { ...headers(), 'Content-Type': 'application/json' }, body: JSON.stringify(data),
     });
-    if (data.action === 'create') promoForm.reset();
+    if (data.action === 'create') {
+      promoForm.reset();
+      checkPromoName();
+    }
     if (data.action === 'disable') {
       adminCodes = adminCodes.filter(entry => entry.code !== data.code);
       renderAdminCodes();
+      checkPromoName();
       if (appliedPromo?.code === data.code) {
         appliedPromo = null;
         promoInput.value = '';
@@ -198,6 +206,26 @@ async function saveAdminPromo(data) {
     renderAdminCodes();
   }
 }
+
+function checkPromoName() {
+  const version = ++promoNameCheck;
+  clearTimeout(promoNameTimer);
+  promoNameStatus.textContent = '';
+  const raw = newPromo.value.trim();
+  if (!/^[A-Za-z0-9_-]{1,32}$/.test(raw)) return;
+  promoNameTimer = setTimeout(async () => {
+    try {
+      const { available } = await request('/api/promo-admin?' + new URLSearchParams({ code: raw.toUpperCase() }), { headers: headers() });
+      if (version === promoNameCheck) {
+        promoNameStatus.textContent = translate(available ? 'Название доступно.' : 'Такой промокод уже существует.');
+      }
+    } catch {
+      if (version === promoNameCheck) promoNameStatus.textContent = translate('Не удалось проверить название.');
+    }
+  }, 300);
+}
+
+newPromo.addEventListener('input', checkPromoName);
 
 promoForm.addEventListener('submit', event => {
   event.preventDefault();
@@ -419,6 +447,8 @@ async function loadConfig() {
 
 const language = document.querySelector('#language');
 const english = {
+  "Название доступно.": "Code is available.",
+  "Не удалось проверить название.": "Could not check the code.",
   "Общий лимит применений": "Total usage limit",
   "Лимит на пользователя": "Limit per user",
   "Пусто — без лимита на пользователя.": "Leave blank for no per-user limit.",
@@ -515,6 +545,7 @@ function renderLanguage() {
   status.textContent = translate(status.textContent);
   promoHint.textContent = translate(promoHint.textContent);
   adminStatus.textContent = translate(adminStatus.textContent);
+  promoNameStatus.textContent = translate(promoNameStatus.textContent);
   renderAdminCodes();
   renderQuote();
   if (!historyPanel.hidden) void showTab('history');
