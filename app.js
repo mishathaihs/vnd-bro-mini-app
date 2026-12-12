@@ -123,6 +123,30 @@ function renderAdminCodes() {
       entry.expires_at === null ? translate('Без срока') : date.format(entry.expires_at)].join(' · ');
     row.append(title, details);
     if (entry.enabled) {
+      const limitForm = document.createElement('form');
+      limitForm.className = 'promo-user-limit-form';
+      const label = document.createElement('label');
+      const limit = document.createElement('input');
+      limit.id = 'user-limit-' + entry.code;
+      limit.type = 'number';
+      limit.min = '1';
+      limit.step = '1';
+      limit.value = entry.max_uses_per_user ?? '';
+      limit.placeholder = translate('Без лимита');
+      limit.disabled = adminBusy;
+      label.htmlFor = limit.id;
+      label.textContent = translate('Лимит на пользователя');
+      const save = document.createElement('button');
+      save.type = 'submit';
+      save.className = 'order-delete';
+      save.textContent = translate('Сохранить лимит');
+      save.disabled = adminBusy;
+      limitForm.append(label, limit, save);
+      limitForm.addEventListener('submit', event => {
+        event.preventDefault();
+        void saveAdminPromo({ action: 'set-user-limit', code: entry.code, maxUsesPerUser: limit.value ? Number(limit.value) : null });
+      });
+      row.append(limitForm);
       const disable = document.createElement('button');
       disable.type = 'button';
       disable.className = 'order-delete';
@@ -175,12 +199,14 @@ promoForm.addEventListener('submit', event => {
   event.preventDefault();
   const expiry = promoForm.querySelector('#promo-expiry').value;
   const limit = promoForm.querySelector('#promo-limit').value;
+  const limitPerUser = promoForm.querySelector('#promo-user-limit').value;
   void saveAdminPromo({
     action: 'create',
     code: promoForm.querySelector('#new-promo').value.trim().toUpperCase(),
     feeBps: Math.round(Number(promoForm.querySelector('#promo-fee').value) * 100),
     expiresAt: expiry ? new Date(expiry).getTime() : null,
     maxUses: limit ? Number(limit) : null,
+    maxUsesPerUser: limitPerUser ? Number(limitPerUser) : null,
   });
 });
 
@@ -389,6 +415,11 @@ async function loadConfig() {
 
 const language = document.querySelector('#language');
 const english = {
+  "Общий лимит применений": "Total usage limit",
+  "Лимит на пользователя": "Limit per user",
+  "Пусто — без лимита на пользователя.": "Leave blank for no per-user limit.",
+  "Без лимита": "No limit",
+  "Сохранить лимит": "Save limit",
   "Применить": "Apply",
   "Введи промокод.": "Enter a promo code.",
   "Открой Mini App в Telegram, чтобы применить промокод.": "Open the Mini App in Telegram to apply a promo code.",
