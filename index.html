@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#210813">
   <title>VND BRO · RUB / USD → VND</title>
-  <link rel="stylesheet" href="style.css?v=scenarios">
+  <link rel="stylesheet" href="style.css?v=amount-limits">
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
   <script src="app.js?v=scenarios" defer></script>
 </head>
@@ -28,6 +28,7 @@
             <input id="rub" name="rub" inputmode="numeric" maxlength="6" value="10000" required aria-describedby="limits">
             <select id="source-currency" class="currency" aria-label="Валюта отправления" data-label="Валюта отправления"><option value="RUB">RUB</option><option value="USD">USD</option></select>
           </div>
+          <p id="limits" class="amount-limits"></p>
         </div>
         <div class="presets" aria-label="Быстрый выбор суммы" data-label="Быстрый выбор суммы">
           <button type="button" data-rub="1000">1 000 ₽</button>
@@ -45,7 +46,6 @@
         <div class="details">
           <p id="rate">Загружаем демо-курс…</p>
           <p id="fee"></p>
-          <p id="limits"></p>
         </div>
         <fieldset aria-describedby="scenario-description">
           <legend data-copy="Сценарий проверки">Сценарий проверки</legend>

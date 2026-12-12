@@ -31,6 +31,8 @@ h1 { margin: 24px 0 7px; font-size: clamp(36px, 9vw, 56px); line-height: 1.02; l
 }
 .amount { padding: 16px; background: #1f081961; border: 1px solid #ffffff19; border-radius: 19px; }
 .receive { background: #ffffff0b; }
+.amount-limits { margin: 7px 0 0; color: #f5cbd9; font-size: 13px; font-variant-numeric: tabular-nums; }
+.amount-limits:empty { display: none; }
 label, .details { color: #f5cbd9; font-size: 14px; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
 input, output { min-width: 0; font: inherit; font-size: clamp(23px, 6vw, 39px); font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.05em; }
