@@ -101,6 +101,65 @@ const kycStatuses = {
 let kycState = 'idle';
 let cameraHint = '';
 let passportStatusLoad;
+let verification;
+let passportUpload;
+let selfieUpload;
+let shownKycResult;
+const kycEntry = document.querySelector('#kyc-entry');
+const kycResult = document.querySelector('#kyc-result');
+const kycLabels = {
+  pending: 'Документы на проверке',
+  approved: 'Верификация подтверждена',
+  rejected: 'Верификация отклонена',
+  retry: 'Нужно отправить документы заново',
+};
+
+function renderKycEntry() {
+  kycEntry.hidden = !verification;
+  if (verification) kycEntry.textContent = translate(kycLabels[verification.status]);
+}
+
+function applyVerification(record) {
+  const changed = record?.id !== verification?.id || record?.status !== verification?.status;
+  verification = record;
+  renderKycEntry();
+  if (changed && record) {
+    kycState = record.status === 'approved' ? 'recognized' : record.status === 'retry' ? 'idle' : record.status;
+    renderKyc();
+  }
+  if (!record || record.status === 'pending') return;
+  const resultKey = 'vndbro-kyc-' + record.id + '-' + record.status;
+  if (shownKycResult === resultKey || document.querySelector('dialog[open]')) return;
+  try { if (localStorage.getItem(resultKey)) return; } catch {}
+  showKycResult();
+  shownKycResult = resultKey;
+  try { localStorage.setItem(resultKey, 'seen'); } catch {}
+}
+
+function showKycResult() {
+  if (!verification || kycResult.open) return;
+  document.querySelector('#kyc-result-title').textContent = translate(kycLabels[verification.status]);
+  document.querySelector('#kyc-result-reason').textContent = verification.reason;
+  kycResult.showModal();
+}
+
+async function refreshVerification() {
+  if (!telegram?.initData) return;
+  try {
+    const { verification: record } = await request('/api/kyc', { headers: headers() });
+    if (verification && (!record || record.updated_at < verification.updated_at)) return;
+    applyVerification(record);
+  } catch {
+    if (!kycPanel.hidden && verification) kycStatus.textContent = translate('Не удалось обновить статус проверки.');
+  }
+}
+
+kycEntry.addEventListener('click', async () => {
+  await showTab('kyc');
+  if (verification?.reason) showKycResult();
+  void refreshVerification();
+});
+document.querySelector('#kyc-refresh').addEventListener('click', refreshVerification);
 const supportButton = document.querySelector('#open-support');
 const contactSupport = document.querySelector('#contact-support');
 const supportQuestions = document.querySelector('#support-questions');
@@ -393,7 +452,8 @@ async function showTab(tab) {
   promoAdminButton.setAttribute('aria-pressed', String(tab === 'admin'));
   supportButton.setAttribute('aria-pressed', String(tab === 'support'));
   clearHistory.disabled = true;
-  if (tab === 'admin') return loadAdminCodes();
+  if (tab === 'admin') return openAdminSlide(adminSlide);
+  document.querySelector('#kyc-queue').replaceChildren();
   if (tab !== 'history') return;
   if (!telegram?.initData) {
     historyStatus.textContent = translate('История доступна при запуске из Telegram.');
@@ -486,18 +546,148 @@ clearHistory.addEventListener('click', () => removeHistory());
 exchangeButton.addEventListener('click', () => showTab('exchange'));
 historyButton.addEventListener('click', () => showTab('history'));
 promoAdminButton.addEventListener('click', () => showTab('admin'));
+
+const adminPromoSlide = document.querySelector('#admin-promos');
+const adminKycSlide = document.querySelector('#admin-kyc');
+const adminPromoTab = document.querySelector('#admin-promos-tab');
+const adminKycTab = document.querySelector('#admin-kyc-tab');
+const adminKycStatus = document.querySelector('#admin-kyc-status');
+const kycQueue = document.querySelector('#kyc-queue');
+let adminSlide = 'promos';
+let queueVersion = 0;
+
+function openAdminSlide(slide) {
+  adminSlide = slide;
+  const documents = slide === 'kyc';
+  adminPromoSlide.hidden = documents;
+  adminKycSlide.hidden = !documents;
+  adminPromoTab.setAttribute('aria-pressed', String(!documents));
+  adminKycTab.setAttribute('aria-pressed', String(documents));
+  if (documents) return loadKycQueue();
+  ++queueVersion;
+  kycQueue.replaceChildren();
+  return loadAdminCodes();
+}
+
+adminPromoTab.addEventListener('click', () => openAdminSlide('promos'));
+adminKycTab.addEventListener('click', () => openAdminSlide('kyc'));
+document.querySelector('#reload-kyc').addEventListener('click', loadKycQueue);
+let adminTouch;
+promoAdmin.addEventListener('touchstart', event => {
+  const touch = event.touches[0];
+  adminTouch = event.touches.length === 1 && !event.target.closest('button, input, textarea, img')
+    ? { x: touch.clientX, y: touch.clientY } : null;
+}, { passive: true });
+promoAdmin.addEventListener('touchend', event => {
+  if (!adminTouch) return;
+  const x = event.changedTouches[0].clientX - adminTouch.x;
+  const y = event.changedTouches[0].clientY - adminTouch.y;
+  adminTouch = null;
+  if (Math.abs(x) < 55 || Math.abs(x) < 1.5 * Math.abs(y)) return;
+  const target = x < 0 ? 'kyc' : 'promos';
+  if (target !== adminSlide) void openAdminSlide(target);
+}, { passive: true });
+promoAdmin.addEventListener('touchcancel', () => { adminTouch = null; });
+
+function kycControl(tag, label) {
+  const element = document.createElement(tag);
+  element.textContent = translate(label);
+  if (tag === 'button') element.type = 'button';
+  return element;
+}
+
+function renderKycRequest(entry) {
+  const item = document.createElement('li');
+  const photos = document.createElement('div');
+  photos.className = 'kyc-admin-photos';
+  const load = kycControl('button', 'Показать фото');
+  const reason = document.createElement('textarea');
+  reason.maxLength = 500;
+  reason.rows = 3;
+  reason.placeholder = translate('Пояснение для пользователя');
+  reason.setAttribute('aria-label', reason.placeholder);
+  const actions = document.createElement('div');
+  actions.className = 'kyc-admin-actions';
+  actions.hidden = true;
+  const note = document.createElement('p');
+  note.setAttribute('role', 'status');
+  load.addEventListener('click', async () => {
+    load.disabled = true;
+    try {
+      const data = await request('/api/kyc-admin?' + new URLSearchParams({ id: entry.id }), { headers: headers() });
+      if (!item.isConnected) return;
+      for (const [kind, label] of [['passport', 'Паспорт'], ['selfie', 'Селфи']]) {
+        const photo = document.createElement('img');
+        photo.alt = translate(label);
+        photo.src = 'data:image/jpeg;base64,' + data[kind];
+        photos.append(photo);
+      }
+      load.hidden = true;
+      actions.hidden = false;
+    } catch {
+      note.textContent = translate('Не удалось загрузить фото. Обнови список.');
+      load.disabled = false;
+    }
+  });
+  actions.append(reason);
+  for (const [status, label] of [['approved', 'Подтвердить'], ['rejected', 'Отклонить'], ['retry', 'Запросить снова']]) {
+    const button = kycControl('button', label);
+    button.addEventListener('click', async () => {
+      const explanation = reason.value.trim();
+      if (!explanation) {
+        note.textContent = translate('Укажи пояснение для пользователя.');
+        reason.focus();
+        return;
+      }
+      const controls = actions.querySelectorAll('button, textarea');
+      for (const control of controls) control.disabled = true;
+      try {
+        await request('/api/kyc-admin', {
+          method: 'POST',
+          headers: { ...headers(), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: entry.id, status, reason: explanation }),
+        });
+        if (item.isConnected) void loadKycQueue();
+      } catch (error) {
+        note.textContent = errorText(error);
+        for (const control of controls) control.disabled = false;
+      }
+    });
+    actions.append(button);
+  }
+  item.append(kycControl('strong', 'Telegram ID ' + entry.user_id), load, photos, actions, note);
+  return item;
+}
+
+async function loadKycQueue() {
+  const version = ++queueVersion;
+  kycQueue.replaceChildren();
+  adminKycStatus.textContent = translate('Загружаем проверки…');
+  try {
+    const { queue } = await request('/api/kyc-admin', { headers: headers() });
+    if (version !== queueVersion || promoAdmin.hidden || adminKycSlide.hidden) return;
+    kycQueue.replaceChildren(...queue.map(renderKycRequest));
+    adminKycStatus.textContent = queue.length ? '' : translate('Нет документов на проверке.');
+  } catch {
+    if (version === queueVersion) adminKycStatus.textContent = translate('Не удалось загрузить проверки.');
+  }
+}
 supportButton.addEventListener('click', () => showTab('support'));
 kycBack.addEventListener('click', () => showTab('exchange'));
 kycSupport.addEventListener('click', () => showTab('support'));
 
 function renderKyc() {
   const selfie = kycState === 'selfie';
-  const processing = ['reading', 'saving', 'recognized', 'saveError'].includes(kycState);
+  const processing = ['reading', 'saving', 'recognized', 'saveError', 'pending', 'rejected'].includes(kycState);
   kycStep.textContent = translate(selfie ? '2 из 2 · Селфи' : '1 из 2 · Паспорт');
   kycInstruction.textContent = translate(selfie
     ? 'Помести лицо в овал и посмотри прямо в камеру.'
     : 'Сними разворот с фото горизонтально. Для загранпаспорта и паспорта РФ обе строки внизу должны быть видны целиком.');
-  kycStatus.textContent = translate(cameraHint || kycStatuses[kycState]);
+  const statusLabel = verification && ['pending', 'rejected', 'recognized'].includes(kycState)
+    ? kycLabels[verification.status] : kycStatuses[kycState];
+  kycStatus.textContent = translate(cameraHint || statusLabel);
+  document.querySelector('#kyc-refresh').hidden = !verification;
+  document.querySelector('#kyc-privacy').hidden = ['recognized', 'pending', 'rejected'].includes(kycState);
   kycBack.textContent = translate(kycState === 'recognized' ? 'Продолжить обмен' : 'К обмену');
   kycSupport.hidden = kycState !== 'review';
   kycRetrySave.hidden = kycState !== 'saveError';
@@ -596,9 +786,15 @@ async function savePassportScan() {
   passportPhoto.disabled = true;
   renderKyc();
   try {
-    const receipt = await request('/api/passport-scan', { method: 'POST', headers: headers() });
-    if (!receipt.scannedAt) throw new Error('Missing scan receipt');
-    kycState = 'recognized';
+    const { verification: record } = await request('/api/kyc', {
+      method: 'POST',
+      headers: { ...headers(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passport: passportUpload, selfie: selfieUpload }),
+    });
+    if (!record) throw new Error('Missing verification');
+    passportUpload = selfieUpload = null;
+    applyVerification(record);
+    kycState = record.status === 'approved' ? 'recognized' : record.status;
   } catch {
     kycState = 'saveError';
   } finally {
@@ -634,11 +830,13 @@ passportPhoto.addEventListener('change', async () => {
 kycConfirmPhoto.addEventListener('click', async () => {
   if (!previewReady) return;
   if (kycState === 'selfie') {
+    selfieUpload = kycPreview.toDataURL('image/jpeg', .78).split(',')[1];
     clearKycPhoto();
     await savePassportScan();
     return;
   }
   const photo = new Promise(resolve => kycPreview.toBlob(resolve, 'image/png'));
+  const upload = kycPreview.toDataURL('image/jpeg', .78).split(',')[1];
   previewReady = false;
   kycState = 'reading';
   renderKyc();
@@ -647,6 +845,7 @@ kycConfirmPhoto.addEventListener('click', async () => {
     clearKycPhoto();
     const { scanPassport } = await import('./passport-ocr.mjs?v=2');
     kycState = await scanPassport(image) === 'recognized' ? 'selfie' : 'review';
+    passportUpload = kycState === 'selfie' ? upload : null;
   } catch {
     kycState = 'error';
   }
@@ -813,14 +1012,9 @@ async function loadConfig() {
     config = await request('/config.json');
     if (!Number.isInteger(config.feeBps)) throw new Error();
     if (telegram?.initData) {
-      passportStatusLoad = request('/api/passport-scan', { headers: headers() })
-        .then(({ scannedAt }) => {
-          if (scannedAt && kycState === 'idle') {
-            kycState = 'recognized';
-            renderKyc();
-          }
-        })
-        .catch(() => {});
+      passportStatusLoad = refreshVerification();
+      setInterval(() => { if (!document.hidden) void refreshVerification(); }, 8000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) void refreshVerification(); });
     }
     source.options[1].disabled = !config.currencies?.USD;
     if (source.options[1].disabled) source.value = 'RUB';
@@ -845,6 +1039,29 @@ async function loadConfig() {
 
 const language = document.querySelector('#language');
 const english = {
+  "Документы KYC": "KYC documents",
+  "Обновить список": "Refresh list",
+  "Обновить статус": "Refresh status",
+  "Документы на проверке": "Documents under review",
+  "Верификация подтверждена": "Verification approved",
+  "Верификация отклонена": "Verification rejected",
+  "Нужно отправить документы заново": "Please resubmit your documents",
+  "После подтверждения селфи оба фото будут отправлены администратору для ручной проверки.": "Confirming the selfie sends both photos to an administrator for manual review.",
+  "Не удалось обновить статус проверки.": "Could not refresh verification status.",
+  "Показать фото": "View photos",
+  "Паспорт": "Passport",
+  "Селфи": "Selfie",
+  "Пояснение для пользователя": "Explanation for the user",
+  "Не удалось загрузить фото. Обнови список.": "Could not load the photos. Refresh the list.",
+  "Подтвердить": "Approve",
+  "Отклонить": "Reject",
+  "Запросить снова": "Request resubmission",
+  "Укажи пояснение для пользователя.": "Enter an explanation for the user.",
+  "Загружаем проверки…": "Loading verifications…",
+  "Нет документов на проверке.": "No documents awaiting review.",
+  "Не удалось загрузить проверки.": "Could not load verifications.",
+  "Проверка уже обработана.": "This verification has already been reviewed.",
+  "Сначала пройди проверку документов.": "Complete document verification first.",
   "Как пользоваться": "How it works",
   "Пропустить": "Skip",
   "Назад": "Back",
@@ -985,6 +1202,7 @@ function translate(value) {
 }
 
 function renderLanguage() {
+  renderKycEntry();
   document.documentElement.lang = language.value;
   const locale = language.value === 'en' ? 'en-US' : 'ru-RU';
   number = new Intl.NumberFormat(locale);

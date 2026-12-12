@@ -198,6 +198,19 @@ h2 { margin: 0 0 14px; letter-spacing: -.035em; }
 #open-promo-admin { width: auto; min-height: 44px; min-width: 0; padding: 6px 5px; border: 1px solid #ffffff31; border-radius: 11px; background: #ffffff12; color: #ffd0df; font-size: clamp(10px, 3vw, 14px); overflow-wrap: anywhere; }
 #open-promo-admin[aria-pressed="true"] { background: #ffffff27; color: #fff5f7; }
 #promo-admin h3 { margin: 0; color: #f5cbd9; font-size: 15px; }
+#kyc-entry { margin-bottom: 13px; }
+.admin-tabs { display: flex; gap: 5px; padding: 5px; margin: 12px 0; border-radius: 18px; background: #230b1a80; }
+.admin-tabs button { min-height: 44px; padding: 6px; background: transparent; color: #fff5f7; }
+.admin-tabs button[aria-pressed="true"] { background: linear-gradient(145deg, #ffe1ef45, #e79cbe23); box-shadow: inset 0 1px #fff8fc42; }
+#kyc-queue { padding: 0; list-style: none; }
+#kyc-queue li { display: grid; gap: 8px; margin-bottom: 12px; padding: 12px; border-radius: 16px; background: #210b198c; }
+.kyc-admin-photos { display: grid; gap: 8px; }
+.kyc-admin-photos img { display: block; width: 100%; max-height: 460px; object-fit: contain; border-radius: 12px; background: #210b19; }
+.kyc-admin-actions:not([hidden]) { display: grid; gap: 8px; }
+.kyc-admin-actions textarea { width: 100%; padding: 9px; color: inherit; background: #260d1e; border: 1px solid #ffe1ef55; border-radius: 10px; font: inherit; }
+#kyc-result { width: min(calc(100% - 32px), 430px); border: 1px solid #e5a9c370; border-radius: 24px; background: #492136; color: #fff5f7; padding: 18px; }
+#kyc-result p { white-space: pre-wrap; overflow-wrap: anywhere; }
+#kyc-result::backdrop { background: #1006119c; }
 #language { min-height: 44px; padding: 7px 10px; border: 1px solid #ffffff31; border-radius: 11px; background: #351023; color: inherit; font: inherit; }
 
 @keyframes slide-in {
@@ -221,6 +234,7 @@ h2 { margin: 0 0 14px; letter-spacing: -.035em; }
   .currency-options::before { transition: transform 320ms var(--panel-ease); }
   .currency-options[style*="--drag-position"]::before { transition: none; }
   main > section.card:not([hidden]),
+  .admin-slide:not([hidden]),
   .kyc-preview:not([hidden]),
   .promo[open] > :not(summary) {
     animation: slide-in 320ms var(--panel-ease) both;

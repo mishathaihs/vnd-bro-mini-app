@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#210813">
   <title>VND BRO · RUB / USD → VND</title>
-  <link rel="stylesheet" href="style.css?v=inline-currency">
+  <link rel="stylesheet" href="style.css?v=kyc-review">
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
-  <script src="app.js?v=inline-currency" defer></script>
+  <script src="app.js?v=kyc-review" defer></script>
 </head>
 <body>
   <main>
@@ -25,6 +25,7 @@
       <button id="open-history" type="button" aria-pressed="false" data-copy="Мои заявки">Мои заявки</button>
       <button id="open-support" type="button" aria-pressed="false" aria-controls="support" data-copy="Поддержка">Поддержка</button>
     </nav>
+    <button id="kyc-entry" class="order-delete" type="button" hidden></button>
     <section id="calculator" class="card" aria-label="Калькулятор обмена" data-label="Калькулятор обмена">
       <form id="exchange">
         <div class="amount">
@@ -102,6 +103,8 @@
         </label>
       </div>
       <p id="kyc-status" class="kyc-status" role="status"></p>
+      <p id="kyc-privacy" class="kyc-copy" data-copy="После подтверждения селфи оба фото будут отправлены администратору для ручной проверки.">После подтверждения селфи оба фото будут отправлены администратору для ручной проверки.</p>
+      <button id="kyc-refresh" class="order-delete" type="button" data-copy="Обновить статус" hidden>Обновить статус</button>
       <button id="kyc-retry-save" class="order-delete" type="button" data-copy="Повторить сохранение" hidden>Повторить сохранение</button>
       <div class="kyc-links">
         <button id="kyc-back" class="order-delete" type="button" data-copy="К обмену">К обмену</button>
@@ -119,6 +122,11 @@
     </section>
     <section id="promo-admin" class="card" aria-labelledby="promo-admin-title" hidden>
       <h2 id="promo-admin-title" data-copy="Админ-панель">Админ-панель</h2>
+      <div class="admin-tabs" role="group" data-label="Админ-панель">
+        <button id="admin-promos-tab" type="button" aria-controls="admin-promos" aria-pressed="true" data-copy="Промокоды">Промокоды</button>
+        <button id="admin-kyc-tab" type="button" aria-controls="admin-kyc" aria-pressed="false" data-copy="Документы KYC">Документы KYC</button>
+      </div>
+      <div id="admin-promos" class="admin-slide">
       <h3 data-copy="Промокоды">Промокоды</h3>
       <form id="create-promo">
         <label for="new-promo" data-copy="Код">Код</label>
@@ -137,6 +145,12 @@
       </form>
       <p id="admin-status" role="status"></p>
       <ul id="promo-codes"></ul>
+      </div>
+      <div id="admin-kyc" class="admin-slide" hidden>
+        <button id="reload-kyc" class="order-delete" type="button" data-copy="Обновить список">Обновить список</button>
+        <p id="admin-kyc-status" role="status"></p>
+        <ul id="kyc-queue"></ul>
+      </div>
     </section>
     <footer data-copy="Демо · реальные платежи отключены">Демо · реальные платежи отключены</footer>
   </main>
@@ -164,6 +178,11 @@
     <form method="dialog">
       <button data-copy="Закрыть">Закрыть</button>
     </form>
+  </dialog>
+  <dialog id="kyc-result" aria-labelledby="kyc-result-title">
+    <h2 id="kyc-result-title"></h2>
+    <p id="kyc-result-reason"></p>
+    <form method="dialog"><button data-copy="Закрыть">Закрыть</button></form>
   </dialog>
 </body>
 </html>
