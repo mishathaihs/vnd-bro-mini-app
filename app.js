@@ -67,7 +67,7 @@ telegram?.ready();
 telegram?.expand();
 
 function update() {
-  const amount = /^\d{1,6}$/.test(rub.value.trim()) ? Number(rub.value) : NaN;
+  const amount = /^\d{1,7}$/.test(rub.value.trim()) ? Number(rub.value) : NaN;
   const selected = quoteFor();
   const valid = Boolean(selected && amount >= selected.min && amount <= selected.max);
   const feeKopecks = valid ? Math.round(amount * (appliedPromo?.feeBps ?? config.feeBps) / 100) : 0;
@@ -496,7 +496,7 @@ async function loadConfig() {
   } catch {
     offline = true;
     config = { feeBps: 400, currencies: {
-      RUB: { rate: 300, min: 100, max: 100000 },
+      RUB: { rate: 300, min: 100, max: 1000000 },
       USD: { rate: 25000, min: 1, max: 10000 },
     } };
     status.textContent = translate('Калькулятор работает в демо. Заявки временно недоступны.');
