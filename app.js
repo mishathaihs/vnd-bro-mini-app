@@ -9,7 +9,18 @@ const vnd = document.querySelector('#vnd');
 const status = document.querySelector('#status');
 const submit = document.querySelector('#submit');
 const promoInput = document.querySelector('#promo-code');
+const promoHint = document.querySelector('#promo-hint');
+const applyPromo = document.querySelector('#apply-promo');
+const promoAdmin = document.querySelector('#promo-admin');
+const promoForm = document.querySelector('#create-promo');
+const promoCodes = document.querySelector('#promo-codes');
+const adminStatus = document.querySelector('#admin-status');
 const promoError = 'Промокод может содержать до 32 латинских букв, цифр, дефисов и подчёркиваний.';
+const promoUnavailable = 'Промокод недействителен или больше не доступен.';
+let appliedPromo;
+let promoVersion = 0;
+let adminBusy = false;
+let adminCodes = [];
 const exchangeButton = document.querySelector('#open-exchange');
 const historyButton = document.querySelector('#open-history');
 const historyStatus = document.querySelector('#history-status');
@@ -44,7 +55,7 @@ function update() {
   const amount = /^\d{1,6}$/.test(rub.value.trim()) ? Number(rub.value) : NaN;
   const selected = quoteFor();
   const valid = Boolean(selected && amount >= selected.min && amount <= selected.max);
-  const feeKopecks = valid ? amount * config.feeBps / 100 : 0;
+  const feeKopecks = valid ? Math.round(amount * (appliedPromo?.feeBps ?? config.feeBps) / 100) : 0;
   vnd.value = valid ? number.format(Math.floor((amount * 100 - feeKopecks) * selected.rate / 100)) : '—';
   document.querySelector('#fee').textContent = valid ? translate('Комиссия: ') + currency.format(feeKopecks / 100) + ' ' + source.value : '';
   submit.disabled = !valid || busy || offline;
@@ -57,6 +68,121 @@ async function request(path, options = {}) {
   if (!response.ok) throw new Error(data.error || 'Попробуй ещё раз.');
   return data;
 }
+
+function errorText(error) {
+  return english[error.message] ? translate(error.message) : translate('Попробуй ещё раз.');
+}
+
+promoInput.addEventListener('input', () => {
+  ++promoVersion;
+  appliedPromo = null;
+  promoHint.textContent = '';
+  applyPromo.disabled = false;
+  update();
+});
+
+applyPromo.addEventListener('click', async () => {
+  const code = promoInput.value.trim();
+  if (!/^[A-Za-z0-9_-]{1,32}$/.test(code)) {
+    promoHint.textContent = translate(code ? promoError : 'Введи промокод.');
+    return;
+  }
+  if (!telegram?.initData) {
+    promoHint.textContent = translate('Открой Mini App в Telegram, чтобы применить промокод.');
+    return;
+  }
+  const version = ++promoVersion;
+  applyPromo.disabled = true;
+  try {
+    const result = await request('/api/promo?' + new URLSearchParams({ code: code.toUpperCase() }), { headers: headers() });
+    if (version !== promoVersion) return;
+    appliedPromo = result;
+    promoHint.textContent = translate('Промокод применён.');
+  } catch (error) {
+    if (version !== promoVersion) return;
+    appliedPromo = null;
+    promoHint.textContent = errorText(error);
+  } finally {
+    if (version === promoVersion) {
+      applyPromo.disabled = false;
+      update();
+    }
+  }
+});
+
+function renderAdminCodes() {
+  const rows = adminCodes.map(entry => {
+    const row = document.createElement('li');
+    const title = document.createElement('strong');
+    title.textContent = entry.code + ' · ' + number.format(entry.fee_bps / 100) + '%';
+    const details = document.createElement('small');
+    details.textContent = [translate('Использовано') + ' ' + number.format(entry.uses) + (entry.max_uses === null ? '' : '/' + number.format(entry.max_uses)),
+      entry.expires_at === null ? translate('Без срока') : date.format(entry.expires_at)].join(' · ');
+    row.append(title, details);
+    if (entry.enabled) {
+      const disable = document.createElement('button');
+      disable.type = 'button';
+      disable.className = 'order-delete';
+      disable.textContent = translate('Отключить');
+      disable.disabled = adminBusy;
+      disable.addEventListener('click', () => saveAdminPromo({ action: 'disable', code: entry.code }));
+      row.append(disable);
+    } else {
+      const state = document.createElement('small');
+      state.textContent = translate('Отключён');
+      row.append(state);
+    }
+    return row;
+  });
+  promoCodes.replaceChildren(...rows);
+}
+
+async function loadAdminCodes() {
+  try {
+    const data = await request('/api/promo-admin', { headers: headers() });
+    adminCodes = data.codes;
+    renderAdminCodes();
+  } catch (error) {
+    adminStatus.textContent = errorText(error);
+  }
+}
+
+async function saveAdminPromo(data) {
+  if (adminBusy) return;
+  adminBusy = true;
+  promoForm.querySelector('button').disabled = true;
+  renderAdminCodes();
+  adminStatus.textContent = '';
+  try {
+    await request('/api/promo-admin', {
+      method: 'POST', headers: { ...headers(), 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+    });
+    if (data.action === 'create') promoForm.reset();
+    await loadAdminCodes();
+  } catch (error) {
+    adminStatus.textContent = errorText(error);
+  } finally {
+    adminBusy = false;
+    promoForm.querySelector('button').disabled = false;
+    renderAdminCodes();
+  }
+}
+
+promoAdmin.addEventListener('toggle', () => {
+  if (promoAdmin.open) void loadAdminCodes();
+});
+promoForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const expiry = promoForm.querySelector('#promo-expiry').value;
+  const limit = promoForm.querySelector('#promo-limit').value;
+  void saveAdminPromo({
+    action: 'create',
+    code: promoForm.querySelector('#new-promo').value.trim().toUpperCase(),
+    feeBps: Math.round(Number(promoForm.querySelector('#promo-fee').value) * 100),
+    expiresAt: expiry ? new Date(expiry).getTime() : null,
+    maxUses: limit ? Number(limit) : null,
+  });
+});
 
 function headers() {
   return { 'X-Telegram-Init-Data': telegram.initData };
@@ -191,6 +317,11 @@ form.addEventListener('submit', async (event) => {
     return;
   }
   const promoCode = rawPromo.toUpperCase() || null;
+  if (promoCode && appliedPromo?.code !== promoCode) {
+    promoInput.closest('details').open = true;
+    promoHint.textContent = translate('Сначала нажми «Применить».');
+    return;
+  }
   if (pending?.amount !== amount || pending.currency !== source.value || pending.promoCode !== promoCode) {
     pending = { amount, currency: source.value, promoCode, requestId: crypto.randomUUID() };
   }
@@ -206,6 +337,10 @@ form.addEventListener('submit', async (event) => {
     status.textContent = translate('Тестовая заявка создана.');
     await showHistory(true);
   } catch (error) {
+    if (error.message === promoUnavailable) {
+      appliedPromo = null;
+      promoHint.textContent = translate(promoUnavailable);
+    }
     status.textContent = language.value === 'en' ? (english[error.message] || translate('Попробуй ещё раз.')) : error.message;
   } finally {
     busy = false;
@@ -230,6 +365,11 @@ async function loadConfig() {
     source.options[1].disabled = !config.currencies?.USD;
     if (source.options[1].disabled) source.value = 'RUB';
     renderQuote();
+    if (telegram?.initData) {
+      request('/api/promo', { headers: headers() })
+        .then(({ canManage }) => { promoAdmin.hidden = !canManage; })
+        .catch(() => {});
+    }
   } catch {
     offline = true;
     config = { feeBps: 400, currencies: {
@@ -244,6 +384,26 @@ async function loadConfig() {
 
 const language = document.querySelector('#language');
 const english = {
+  "Применить": "Apply",
+  "Введи промокод.": "Enter a promo code.",
+  "Открой Mini App в Telegram, чтобы применить промокод.": "Open the Mini App in Telegram to apply a promo code.",
+  "Промокод применён.": "Promo code applied.",
+  "Сначала нажми «Применить».": "Select Apply first.",
+  [promoUnavailable]: "This promo code is invalid or no longer available.",
+  "Промокоды": "Promo codes",
+  "Код": "Code",
+  "Итоговая комиссия, %": "Final fee, %",
+  "Действует до (местное время)": "Expires at (local time)",
+  "Лимит применений": "Usage limit",
+  "Создать промокод": "Create promo code",
+  "Отключить": "Disable",
+  "Отключён": "Disabled",
+  "Использовано": "Used",
+  "Без срока": "No expiry",
+  "Проверь параметры промокода.": "Check the promo code settings.",
+  "Такой промокод уже существует.": "This promo code already exists.",
+  "Не удалось обработать промокод.": "Could not process the promo code.",
+  "Раздел доступен только администратору.": "This section is for administrators only.",
   "Ввести промокод": "Enter promo code",
   "Промокод": "Promo code",
   "В демо промокод сохраняется с заявкой.": "In demo mode, the code is saved with the order.",
@@ -314,6 +474,9 @@ function renderLanguage() {
   for (const element of document.querySelectorAll('[data-label]')) element.setAttribute('aria-label', translate(element.dataset.label));
   submit.textContent = translate(busy ? 'Сохраняем…' : 'Создать тестовую заявку');
   status.textContent = translate(status.textContent);
+  promoHint.textContent = translate(promoHint.textContent);
+  adminStatus.textContent = translate(adminStatus.textContent);
+  renderAdminCodes();
   renderQuote();
   if (!document.querySelector('#history').hidden) void showHistory(true);
 }

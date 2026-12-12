@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#210813">
   <title>VND BRO · RUB / USD → VND</title>
-  <link rel="stylesheet" href="style.css?v=promo">
+  <link rel="stylesheet" href="style.css?v=promo-admin">
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
-  <script src="app.js?v=promo" defer></script>
+  <script src="app.js?v=promo-admin" defer></script>
 </head>
 <body>
   <main>
@@ -51,7 +51,8 @@
           <summary data-copy="Ввести промокод">Ввести промокод</summary>
           <label for="promo-code" data-copy="Промокод">Промокод</label>
           <input id="promo-code" name="promoCode" type="text" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="promo-hint">
-          <p id="promo-hint" data-copy="В демо промокод сохраняется с заявкой.">В демо промокод сохраняется с заявкой.</p>
+          <button id="apply-promo" class="order-delete" type="button" data-copy="Применить">Применить</button>
+          <p id="promo-hint" role="status"></p>
         </details>
         <button id="submit" disabled data-copy="Создать тестовую заявку">Создать тестовую заявку</button>
         <p id="status" role="status"></p>
@@ -65,6 +66,22 @@
       <p id="history-status" role="status"></p>
       <ul id="orders"></ul>
     </section>
+    <details id="promo-admin" class="card" hidden>
+      <summary data-copy="Промокоды">Промокоды</summary>
+      <form id="create-promo">
+        <label for="new-promo" data-copy="Код">Код</label>
+        <input id="new-promo" maxlength="32" pattern="[A-Za-z0-9_\-]{1,32}" required>
+        <label for="promo-fee" data-copy="Итоговая комиссия, %">Итоговая комиссия, %</label>
+        <input id="promo-fee" type="number" min="0" max="3.99" step="0.01" value="3" required>
+        <label for="promo-expiry" data-copy="Действует до (местное время)">Действует до (местное время)</label>
+        <input id="promo-expiry" type="datetime-local">
+        <label for="promo-limit" data-copy="Лимит применений">Лимит применений</label>
+        <input id="promo-limit" type="number" min="1" step="1">
+        <button data-copy="Создать промокод">Создать промокод</button>
+      </form>
+      <p id="admin-status" role="status"></p>
+      <ul id="promo-codes"></ul>
+    </details>
     <footer data-copy="Демо · реальные платежи отключены">Демо · реальные платежи отключены</footer>
   </main>
 </body>
