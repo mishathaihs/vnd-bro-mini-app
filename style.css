@@ -90,6 +90,21 @@ footer { margin-top: 21px; text-align: center; font-size: 13px; }
 #support-answer { margin: auto auto 0; width: min(100%, 526px); max-width: 100%; padding: 20px 20px max(20px, env(safe-area-inset-bottom)); border: 1px solid #895167; border-radius: 24px 24px 0 0; background: #42172b; color: #fff5f7; }
 #support-answer::backdrop { background: #100611aa; }
 #support-answer p { color: #f5cbd9; line-height: 1.5; }
+#open-guide { margin-top: 10px; }
+#welcome-guide { width: min(calc(100% - 28px), 450px); box-sizing: border-box; padding: 18px; border: 1px solid #895167; border-radius: 24px; background: radial-gradient(ellipse at top left, #77304e, #391224 72%); color: #fff5f7; overflow: hidden; }
+#welcome-guide::backdrop { background: #100611bb; }
+.guide-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.guide-top .brand { margin: 0; }
+.guide-slide { padding: 26px 0 10px; min-height: 185px; }
+.guide-slide h2 { margin-bottom: 8px; font-size: clamp(22px, 6vw, 30px); }
+.guide-step, #guide-description { color: #f5cbd9; line-height: 1.45; }
+.guide-step { margin: 0 0 7px; font-size: 12px; font-weight: 700; }
+#guide-description { margin: 0; font-size: 14px; }
+.guide-dots { display: flex; gap: 6px; margin: 8px 0 16px; }
+.guide-dots span { width: 7px; height: 7px; border-radius: 8px; background: #ffffff40; }
+.guide-dots .current { width: 20px; background: #ffbfd3; }
+.guide-actions { display: flex; gap: 8px; }
+.guide-actions .order-delete { min-width: 75px; }
 .tabs button[aria-pressed="true"], .presets button { background: #ffffff1c; color: #fff5f7; }
 .presets { margin-top: 9px; }
 .presets button { min-height: 38px; border-radius: 11px; }
@@ -135,6 +150,8 @@ h2 { margin: 0 0 14px; letter-spacing: -.035em; }
     animation: slide-in 220ms cubic-bezier(.2, .75, .25, 1) both;
   }
   #support-answer[open] { animation: sheet-in 250ms cubic-bezier(.2, .75, .25, 1) both; }
+  #welcome-guide[open] { animation: slide-in 240ms cubic-bezier(.2, .75, .25, 1) both; }
+  #welcome-guide[open]::backdrop { animation: fade-in 190ms ease-out both; }
   #support-answer[open]::backdrop { animation: fade-in 190ms ease-out both; }
   button, .support-contact, .promo summary {
     transition: transform 110ms ease-out, background-color 150ms ease-out, color 150ms ease-out;

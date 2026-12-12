@@ -56,6 +56,22 @@ const supportQuestions = document.querySelector('#support-questions');
 const supportAnswer = document.querySelector('#support-answer');
 const supportAnswerTitle = document.querySelector('#support-answer-title');
 const supportAnswerText = document.querySelector('#support-answer-text');
+const guide = document.querySelector('#welcome-guide');
+const guideSlide = document.querySelector('#guide-slide');
+const guideStep = document.querySelector('#guide-step');
+const guideTitle = document.querySelector('#guide-title');
+const guideDescription = document.querySelector('#guide-description');
+const guidePrevious = document.querySelector('#guide-previous');
+const guideNext = document.querySelector('#guide-next');
+const guideDots = document.querySelector('#guide-dots').children;
+const guidePages = [
+  ['Начни с расчёта', 'Выбери RUB или USD и введи сумму. Сразу увидишь, сколько донгов получится после комиссии. Если есть промокод, примени его здесь же.'],
+  ['Проверь паспорт', 'При первой тестовой заявке откроется проверка. Рамка поможет сделать снимок паспорта, а овал — селфи. Фото обрабатываются на устройстве.'],
+  ['Следи за заявкой', 'Статус появится в разделе «Мои заявки». Если возникнет вопрос, открой «Поддержку». Сейчас доступны тестовые заявки.'],
+];
+const guideStorageKey = 'vndbro-welcome-guide-v1:' + (telegram?.initDataUnsafe?.user?.id ?? 'browser');
+let guidePage = 0;
+let guideAnimation;
 const promoForm = document.querySelector('#create-promo');
 const promoExpiry = document.querySelector('#promo-expiry');
 const promoCodes = document.querySelector('#promo-codes');
@@ -607,6 +623,53 @@ function renderSupport() {
   }));
 }
 
+function renderGuide(direction = 0) {
+  const [title, description] = guidePages[guidePage];
+  guideStep.textContent = translate('Шаг') + ' ' + (guidePage + 1) + ' / ' + guidePages.length;
+  guideTitle.textContent = translate(title);
+  guideDescription.textContent = translate(description);
+  guidePrevious.hidden = guidePage === 0;
+  guideNext.textContent = translate(guidePage === guidePages.length - 1 ? 'Начать' : 'Дальше');
+  for (const [index, dot] of [...guideDots].entries()) {
+    dot.classList.toggle('current', index === guidePage);
+  }
+  guideAnimation?.cancel();
+  if (direction && window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    guideAnimation = guideSlide.animate(
+      [{ opacity: .2, transform: 'translateX(' + (direction * 22) + 'px)' }, { opacity: 1, transform: 'translateX(0)' }],
+      { duration: 210, easing: 'cubic-bezier(.2, .75, .25, 1)' },
+    );
+  }
+}
+
+function openGuide() {
+  guidePage = 0;
+  renderGuide();
+  if (!guide.open) guide.showModal();
+  guideNext.focus();
+}
+
+document.querySelector('#open-guide').addEventListener('click', openGuide);
+document.querySelector('#guide-skip').addEventListener('click', () => guide.close());
+guidePrevious.addEventListener('click', () => {
+  if (!guidePage) return;
+  guidePage--;
+  renderGuide(-1);
+  if (!guidePage) guideNext.focus();
+});
+guideNext.addEventListener('click', () => {
+  if (guidePage === guidePages.length - 1) {
+    guide.close();
+    return;
+  }
+  guidePage++;
+  renderGuide(1);
+});
+guide.addEventListener('close', () => {
+  guideAnimation?.cancel();
+  try { localStorage.setItem(guideStorageKey, 'seen'); } catch {}
+});
+
 supportAnswer.addEventListener('click', event => {
   if (event.target !== supportAnswer) return;
   const rect = supportAnswer.getBoundingClientRect();
@@ -719,6 +782,18 @@ async function loadConfig() {
 
 const language = document.querySelector('#language');
 const english = {
+  "Как пользоваться": "How it works",
+  "Пропустить": "Skip",
+  "Назад": "Back",
+  "Дальше": "Next",
+  "Начать": "Get started",
+  "Шаг": "Step",
+  "Начни с расчёта": "Start with a quote",
+  "Выбери RUB или USD и введи сумму. Сразу увидишь, сколько донгов получится после комиссии. Если есть промокод, примени его здесь же.": "Choose RUB or USD and enter an amount. You'll see how much VND you would receive after fees. You can apply a promo code here too.",
+  "Проверь паспорт": "Scan your passport",
+  "При первой тестовой заявке откроется проверка. Рамка поможет сделать снимок паспорта, а овал — селфи. Фото обрабатываются на устройстве.": "Your first test order opens the scan. Use the frame for your passport and the oval for a selfie. Photos are processed on your device.",
+  "Следи за заявкой": "Track your order",
+  "Статус появится в разделе «Мои заявки». Если возникнет вопрос, открой «Поддержку». Сейчас доступны тестовые заявки.": "See your status under My orders. Open Support if you have a question. Test orders are currently available.",
   "1 из 2 · Паспорт": "1 of 2 · Passport",
   "2 из 2 · Селфи": "2 of 2 · Selfie",
   "Помести лицо в овал и посмотри прямо в камеру.": "Center your face in the oval and look straight at the camera.",
@@ -862,6 +937,7 @@ function renderLanguage() {
   renderAdminCodes();
   renderSupport();
   renderKyc();
+  if (guide.open) renderGuide();
   renderQuote();
   if (!historyPanel.hidden) void showTab('history');
 }
@@ -905,4 +981,7 @@ language.addEventListener('change', () => {
   renderLanguage();
 });
 renderLanguage();
+let seenGuide = false;
+try { seenGuide = localStorage.getItem(guideStorageKey) === 'seen'; } catch {}
+if (!seenGuide) openGuide();
 loadConfig();
