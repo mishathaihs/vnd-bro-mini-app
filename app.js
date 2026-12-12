@@ -15,6 +15,13 @@ const promoAdmin = document.querySelector('#promo-admin');
 const promoAdminButton = document.querySelector('#open-promo-admin');
 const calculator = document.querySelector('#calculator');
 const historyPanel = document.querySelector('#history');
+const supportPanel = document.querySelector('#support');
+const supportButton = document.querySelector('#open-support');
+const contactSupport = document.querySelector('#contact-support');
+const supportQuestions = document.querySelector('#support-questions');
+const supportAnswer = document.querySelector('#support-answer');
+const supportAnswerTitle = document.querySelector('#support-answer-title');
+const supportAnswerText = document.querySelector('#support-answer-text');
 const promoForm = document.querySelector('#create-promo');
 const promoExpiry = document.querySelector('#promo-expiry');
 const promoCodes = document.querySelector('#promo-codes');
@@ -272,9 +279,11 @@ async function showTab(tab) {
   calculator.hidden = tab !== 'exchange';
   historyPanel.hidden = tab !== 'history';
   promoAdmin.hidden = tab !== 'admin';
+  supportPanel.hidden = tab !== 'support';
   exchangeButton.setAttribute('aria-pressed', String(tab === 'exchange'));
   historyButton.setAttribute('aria-pressed', String(tab === 'history'));
   promoAdminButton.setAttribute('aria-pressed', String(tab === 'admin'));
+  supportButton.setAttribute('aria-pressed', String(tab === 'support'));
   clearHistory.disabled = true;
   if (tab === 'admin') return loadAdminCodes();
   if (tab !== 'history') return;
@@ -369,6 +378,47 @@ clearHistory.addEventListener('click', () => removeHistory());
 exchangeButton.addEventListener('click', () => showTab('exchange'));
 historyButton.addEventListener('click', () => showTab('history'));
 promoAdminButton.addEventListener('click', () => showTab('admin'));
+supportButton.addEventListener('click', () => showTab('support'));
+contactSupport.addEventListener('click', event => {
+  if (!telegram?.openTelegramLink) return;
+  event.preventDefault();
+  telegram.openTelegramLink(contactSupport.href);
+});
+
+const questions = [
+  ['Как работает тестовая заявка?', 'Создай заявку в разделе «Обмен». Её статус появится в разделе «Мои заявки» и обновится автоматически.'],
+  ['Можно ли сейчас оплатить заявку?', 'Сейчас VND BRO работает в демо-режиме. Оплата и реальные переводы отключены.'],
+  ['Где посмотреть допустимые суммы?', 'Диапазон указан под полем «Отдаёшь». Он меняется при выборе RUB или USD.'],
+  ['Как применить промокод?', 'Открой поле «Ввести промокод», введи код и нажми «Применить». Если код доступен, калькулятор пересчитает комиссию.'],
+  ['Что делать, если статус не меняется?', 'Открой «Мои заявки» заново. Если статус всё ещё не обновляется, обратись в поддержку и укажи валюту, сумму и время создания заявки.'],
+];
+
+function renderSupport() {
+  supportQuestions.replaceChildren(...questions.map(([question, answer]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    const label = document.createElement('span');
+    label.textContent = translate(question);
+    const arrow = document.createElement('span');
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '›';
+    button.append(label, arrow);
+    button.addEventListener('click', () => {
+      supportAnswerTitle.textContent = translate(question);
+      supportAnswerText.textContent = translate(answer);
+      supportAnswer.showModal();
+    });
+    return button;
+  }));
+}
+
+supportAnswer.addEventListener('click', event => {
+  if (event.target !== supportAnswer) return;
+  const rect = supportAnswer.getBoundingClientRect();
+  if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) {
+    supportAnswer.close();
+  }
+});
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -422,7 +472,11 @@ async function loadConfig() {
   try {
     const deployment = await fetch('deployment.json', { cache: 'no-store' });
     if (deployment.ok) {
-      const { apiOrigin } = await deployment.json();
+      const { apiOrigin, supportUrl } = await deployment.json();
+      if (typeof supportUrl === 'string' && /^https:\/\/t\.me\/[A-Za-z0-9_]{5,32}$/.test(supportUrl)) {
+        contactSupport.href = supportUrl;
+        contactSupport.hidden = false;
+      }
       if (apiOrigin) {
         const url = new URL(apiOrigin);
         if (url.protocol !== 'https:' || url.origin !== apiOrigin) throw new Error();
@@ -453,6 +507,20 @@ async function loadConfig() {
 
 const language = document.querySelector('#language');
 const english = {
+  "Поддержка": "Support",
+  "Связаться с поддержкой": "Contact support",
+  "Частые вопросы": "Frequently asked questions",
+  "Закрыть": "Close",
+  "Как работает тестовая заявка?": "How does a test order work?",
+  "Создай заявку в разделе «Обмен». Её статус появится в разделе «Мои заявки» и обновится автоматически.": "Create an order under Exchange. Its status appears in My orders and updates automatically.",
+  "Можно ли сейчас оплатить заявку?": "Can I pay for an order?",
+  "Сейчас VND BRO работает в демо-режиме. Оплата и реальные переводы отключены.": "VND BRO is currently in demo mode. Payments and live transfers are disabled.",
+  "Где посмотреть допустимые суммы?": "Where can I see the amount limits?",
+  "Диапазон указан под полем «Отдаёшь». Он меняется при выборе RUB или USD.": "The range is shown under You send and updates when you switch between RUB and USD.",
+  "Как применить промокод?": "How do I use a promo code?",
+  "Открой поле «Ввести промокод», введи код и нажми «Применить». Если код доступен, калькулятор пересчитает комиссию.": "Open Enter promo code, enter your code and select Apply. If the code is available, the calculator updates the fee.",
+  "Что делать, если статус не меняется?": "What if my order status does not update?",
+  "Открой «Мои заявки» заново. Если статус всё ещё не обновляется, обратись в поддержку и укажи валюту, сумму и время создания заявки.": "Reopen My orders. If the status still does not update, contact support with the currency, amount and time you created the order.",
   "Название доступно.": "Code is available.",
   "Не удалось проверить название.": "Could not check the code.",
   "Общий лимит применений": "Total usage limit",
@@ -553,6 +621,7 @@ function renderLanguage() {
   adminStatus.textContent = translate(adminStatus.textContent);
   promoNameStatus.textContent = translate(promoNameStatus.textContent);
   renderAdminCodes();
+  renderSupport();
   renderQuote();
   if (!historyPanel.hidden) void showTab('history');
 }
