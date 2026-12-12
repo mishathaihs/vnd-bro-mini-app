@@ -114,7 +114,7 @@ applyPromo.addEventListener('click', async () => {
 });
 
 function renderAdminCodes() {
-  const rows = adminCodes.map(entry => {
+  const rows = adminCodes.filter(entry => entry.enabled).map(entry => {
     const row = document.createElement('li');
     const title = document.createElement('strong');
     title.textContent = entry.code + ' · ' + number.format(entry.fee_bps / 100) + '%';
@@ -122,43 +122,37 @@ function renderAdminCodes() {
     details.textContent = [translate('Использовано') + ' ' + number.format(entry.uses) + (entry.max_uses === null ? '' : '/' + number.format(entry.max_uses)),
       entry.expires_at === null ? translate('Без срока') : date.format(entry.expires_at)].join(' · ');
     row.append(title, details);
-    if (entry.enabled) {
-      const limitForm = document.createElement('form');
-      limitForm.className = 'promo-user-limit-form';
-      const label = document.createElement('label');
-      const limit = document.createElement('input');
-      limit.id = 'user-limit-' + entry.code;
-      limit.type = 'number';
-      limit.min = '1';
-      limit.step = '1';
-      limit.value = entry.max_uses_per_user ?? '';
-      limit.placeholder = translate('Без лимита');
-      limit.disabled = adminBusy;
-      label.htmlFor = limit.id;
-      label.textContent = translate('Лимит на пользователя');
-      const save = document.createElement('button');
-      save.type = 'submit';
-      save.className = 'order-delete';
-      save.textContent = translate('Сохранить лимит');
-      save.disabled = adminBusy;
-      limitForm.append(label, limit, save);
-      limitForm.addEventListener('submit', event => {
-        event.preventDefault();
-        void saveAdminPromo({ action: 'set-user-limit', code: entry.code, maxUsesPerUser: limit.value ? Number(limit.value) : null });
-      });
-      row.append(limitForm);
-      const disable = document.createElement('button');
-      disable.type = 'button';
-      disable.className = 'order-delete';
-      disable.textContent = translate('Отключить');
-      disable.disabled = adminBusy;
-      disable.addEventListener('click', () => saveAdminPromo({ action: 'disable', code: entry.code }));
-      row.append(disable);
-    } else {
-      const state = document.createElement('small');
-      state.textContent = translate('Отключён');
-      row.append(state);
-    }
+    const limitForm = document.createElement('form');
+    limitForm.className = 'promo-user-limit-form';
+    const label = document.createElement('label');
+    const limit = document.createElement('input');
+    limit.id = 'user-limit-' + entry.code;
+    limit.type = 'number';
+    limit.min = '1';
+    limit.step = '1';
+    limit.value = entry.max_uses_per_user ?? '';
+    limit.placeholder = translate('Без лимита');
+    limit.disabled = adminBusy;
+    label.htmlFor = limit.id;
+    label.textContent = translate('Лимит на пользователя');
+    const save = document.createElement('button');
+    save.type = 'submit';
+    save.className = 'order-delete';
+    save.textContent = translate('Сохранить лимит');
+    save.disabled = adminBusy;
+    limitForm.append(label, limit, save);
+    limitForm.addEventListener('submit', event => {
+      event.preventDefault();
+      void saveAdminPromo({ action: 'set-user-limit', code: entry.code, maxUsesPerUser: limit.value ? Number(limit.value) : null });
+    });
+    row.append(limitForm);
+    const disable = document.createElement('button');
+    disable.type = 'button';
+    disable.className = 'order-delete';
+    disable.textContent = translate('Отключить');
+    disable.disabled = adminBusy;
+    disable.addEventListener('click', () => saveAdminPromo({ action: 'disable', code: entry.code }));
+    row.append(disable);
     return row;
   });
   promoCodes.replaceChildren(...rows);
@@ -185,6 +179,16 @@ async function saveAdminPromo(data) {
       method: 'POST', headers: { ...headers(), 'Content-Type': 'application/json' }, body: JSON.stringify(data),
     });
     if (data.action === 'create') promoForm.reset();
+    if (data.action === 'disable') {
+      adminCodes = adminCodes.filter(entry => entry.code !== data.code);
+      renderAdminCodes();
+      if (appliedPromo?.code === data.code) {
+        appliedPromo = null;
+        promoInput.value = '';
+        promoHint.textContent = '';
+        update();
+      }
+    }
     await loadAdminCodes();
   } catch (error) {
     adminStatus.textContent = errorText(error);
@@ -433,7 +437,6 @@ const english = {
   "Лимит применений": "Usage limit",
   "Создать промокод": "Create promo code",
   "Отключить": "Disable",
-  "Отключён": "Disabled",
   "Использовано": "Used",
   "Без срока": "No expiry",
   "Проверь параметры промокода.": "Check the promo code settings.",
