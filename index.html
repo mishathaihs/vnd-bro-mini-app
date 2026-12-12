@@ -7,7 +7,7 @@
   <title>VND BRO · RUB / USD → VND</title>
   <link rel="stylesheet" href="style.css?v=kyc-review">
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
-  <script src="app.js?v=kyc-review" defer></script>
+  <script src="app.js?v=passport-rescue" defer></script>
 </head>
 <body>
   <main>
@@ -99,10 +99,11 @@
         <button id="kyc-retake" class="order-delete" type="button" data-copy="Переснять" hidden>Переснять</button>
         <label id="kyc-pick" class="order-delete kyc-pick" for="passport-photo">
           <span data-copy="Выбрать фото">Выбрать фото</span>
-          <input id="passport-photo" type="file" accept="image/jpeg,image/png,image/webp">
+          <input id="passport-photo" type="file" accept="image/*,.heic,.heif">
         </label>
       </div>
       <p id="kyc-status" class="kyc-status" role="status"></p>
+      <button id="kyc-manual" class="order-delete" type="button" data-copy="Продолжить с ручной проверкой" hidden>Продолжить с ручной проверкой</button>
       <p id="kyc-privacy" class="kyc-copy" data-copy="После подтверждения селфи оба фото будут отправлены администратору для ручной проверки.">После подтверждения селфи оба фото будут отправлены администратору для ручной проверки.</p>
       <button id="kyc-refresh" class="order-delete" type="button" data-copy="Обновить статус" hidden>Обновить статус</button>
       <button id="kyc-retry-save" class="order-delete" type="button" data-copy="Повторить сохранение" hidden>Повторить сохранение</button>

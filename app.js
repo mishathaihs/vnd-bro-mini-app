@@ -87,16 +87,17 @@ let cameraOpening = false;
 let cameraVersion = 0;
 let previewReady = false;
 const kycSupport = document.querySelector('#kyc-support');
+const kycManual = document.querySelector('#kyc-manual');
 const kycStatuses = {
   idle: 'Проверка ещё не начата',
   reading: 'Распознаём строки паспорта…',
   selfie: 'Селфи остаётся на устройстве. Сверка лица пока не выполняется.',
   saving: 'Сохраняем статус проверки…',
-  saveError: 'Строка распознана, но статус сохранить не удалось. Попробуй сохранить ещё раз.',
+  saveError: 'Не удалось отправить фото на проверку. Попробуй ещё раз.',
   recognized: 'Контрольные цифры паспортной строки совпали. Подлинность требует отдельной проверки.',
-  review: 'Строки не удалось прочитать или сверить. Сделай более чёткое фото или обратись в поддержку.',
-  file: 'Выбери фото JPEG, PNG или WebP размером до 12 МБ.',
-  error: 'Не удалось запустить распознавание. Попробуй переоткрыть Mini App.',
+  review: 'Не удалось сверить паспортные строки. Можно переснять паспорт или отправить его на ручную проверку.',
+  file: 'Выбери изображение размером до 12 МБ.',
+  error: 'Автоматическое чтение недоступно. Можно продолжить с ручной проверкой.',
 };
 let kycState = 'idle';
 let cameraHint = '';
@@ -691,6 +692,7 @@ function renderKyc() {
   kycBack.textContent = translate(kycState === 'recognized' ? 'Продолжить обмен' : 'К обмену');
   kycSupport.hidden = kycState !== 'review';
   kycRetrySave.hidden = kycState !== 'saveError';
+  kycManual.hidden = !passportUpload || previewReady || Boolean(cameraStream) || !['review', 'error'].includes(kycState);
   kycViewfinder.dataset.kind = selfie ? 'selfie' : 'passport';
   kycCameraStep.textContent = kycStep.textContent;
   kycCameraInstruction.textContent = kycInstruction.textContent;
@@ -804,25 +806,45 @@ async function savePassportScan() {
 }
 
 kycRetrySave.addEventListener('click', savePassportScan);
+kycManual.addEventListener('click', () => {
+  if (!passportUpload) return;
+  kycState = 'selfie';
+  cameraHint = '';
+  renderKyc();
+});
+
+async function previewSelectedPhoto(file, version) {
+  let bitmap;
+  try { bitmap = await createImageBitmap(file); } catch {}
+  if (bitmap) {
+    try {
+      if (version === cameraVersion && !kycPanel.hidden) previewKycPhoto(bitmap, bitmap.width, bitmap.height);
+    } finally { bitmap.close(); }
+    return;
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    if (version === cameraVersion && !kycPanel.hidden) previewKycPhoto(image, image.naturalWidth, image.naturalHeight);
+  } finally { URL.revokeObjectURL(url); }
+}
+
 passportPhoto.addEventListener('change', async () => {
   const file = passportPhoto.files[0];
   passportPhoto.value = '';
   if (!file) return;
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 12 * 1024 * 1024) {
-    kycState = 'file';
+  if (file.size > 12 * 1024 * 1024) {
+    cameraHint = kycStatuses.file;
     renderKyc();
     return;
   }
+  const version = cameraVersion;
   try {
-    const version = cameraVersion;
-    const bitmap = await createImageBitmap(file);
-    try {
-      if (version === cameraVersion && !kycPanel.hidden) previewKycPhoto(bitmap, bitmap.width, bitmap.height);
-    } finally {
-      bitmap.close();
-    }
+    await previewSelectedPhoto(file, version);
   } catch {
-    cameraHint = 'Не удалось открыть фото. Попробуй другой снимок.';
+    if (version === cameraVersion) cameraHint = 'Формат фото не открылся. Выбери JPEG или PNG либо сними паспорт камерой.';
   }
   renderKyc();
 });
@@ -836,16 +858,15 @@ kycConfirmPhoto.addEventListener('click', async () => {
     return;
   }
   const photo = new Promise(resolve => kycPreview.toBlob(resolve, 'image/png'));
-  const upload = kycPreview.toDataURL('image/jpeg', .78).split(',')[1];
+  passportUpload = kycPreview.toDataURL('image/jpeg', .78).split(',')[1];
   previewReady = false;
   kycState = 'reading';
   renderKyc();
   try {
     const image = await photo;
     clearKycPhoto();
-    const { scanPassport } = await import('./passport-ocr.mjs?v=2');
+    const { scanPassport } = await import('./passport-ocr.mjs?v=3');
     kycState = await scanPassport(image) === 'recognized' ? 'selfie' : 'review';
-    passportUpload = kycState === 'selfie' ? upload : null;
   } catch {
     kycState = 'error';
   }
@@ -1039,6 +1060,12 @@ async function loadConfig() {
 
 const language = document.querySelector('#language');
 const english = {
+  "Продолжить с ручной проверкой": "Continue with manual review",
+  "Не удалось отправить фото на проверку. Попробуй ещё раз.": "Could not submit the photos for review. Try again.",
+  "Не удалось сверить паспортные строки. Можно переснять паспорт или отправить его на ручную проверку.": "The passport lines could not be checked. Retake the photo or send it for manual review.",
+  "Выбери изображение размером до 12 МБ.": "Choose an image up to 12 MB.",
+  "Автоматическое чтение недоступно. Можно продолжить с ручной проверкой.": "Automatic reading is unavailable. You can continue with manual review.",
+  "Формат фото не открылся. Выбери JPEG или PNG либо сними паспорт камерой.": "This image could not be opened. Choose a JPEG or PNG, or use the camera.",
   "Документы KYC": "KYC documents",
   "Обновить список": "Refresh list",
   "Обновить статус": "Refresh status",

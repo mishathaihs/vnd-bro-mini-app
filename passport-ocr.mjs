@@ -102,7 +102,27 @@ export async function scanPassport(file) {
     if (inspectPassportLines(retry.data.text) === 'recognized') return 'recognized';
     await worker.setParameters({ tessedit_pageseg_mode: '11' });
     const full = await worker.recognize(canvas);
-    return inspectPassportLines(full.data.text);
+    if (inspectPassportLines(full.data.text) === 'recognized') return 'recognized';
+
+    const rotated = document.createElement('canvas');
+    const portrait = canvas.height > canvas.width;
+    const rotationScale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+    rotated.width = Math.max(1, Math.round((portrait ? bitmap.height : bitmap.width) * rotationScale));
+    rotated.height = Math.max(1, Math.round((portrait ? bitmap.width : bitmap.height) * rotationScale));
+    const rotatedContext = rotated.getContext('2d');
+    await worker.setParameters({ tessedit_pageseg_mode: '6' });
+    const rotatedTop = Math.floor(rotated.height * .57);
+    const crop = { top: rotatedTop, left: 0, width: rotated.width, height: rotated.height - rotatedTop };
+    for (const angle of portrait ? [Math.PI / 2, -Math.PI / 2] : [Math.PI]) {
+      rotatedContext.setTransform(1, 0, 0, 1, rotated.width / 2, rotated.height / 2);
+      rotatedContext.rotate(angle);
+      const width = portrait ? rotated.height : rotated.width;
+      const height = portrait ? rotated.width : rotated.height;
+      rotatedContext.drawImage(bitmap, -width / 2, -height / 2, width, height);
+      const read = await worker.recognize(rotated, { rectangle: crop });
+      if (inspectPassportLines(read.data.text) === 'recognized') return 'recognized';
+    }
+    return 'review';
   } finally {
     bitmap.close();
     if (worker) await worker.terminate();
