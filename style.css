@@ -131,6 +131,25 @@ footer { margin-top: 21px; text-align: center; font-size: 13px; }
 #support-questions button, #open-guide { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; background: #ffffff13; color: inherit; text-align: left; font-size: 14px; }
 #support-answer { margin: auto auto 0; width: min(100%, 526px); max-width: 100%; padding: 20px 20px max(20px, env(safe-area-inset-bottom)); border: 1px solid #895167; border-radius: 24px 24px 0 0; background: #42172b; color: #fff5f7; }
 #support-answer::backdrop { background: #100611aa; }
+#open-currency { width: auto; min-height: 44px; border: 1px solid #ffd9e64d; color: #fff5f7; background: linear-gradient(150deg, #ffdbe94d, #ffffff12); }
+#currency-sheet {
+  margin: auto auto 0; width: min(100%, 526px); max-width: 100%;
+  padding: 18px 18px max(18px, env(safe-area-inset-bottom));
+  border: 1px solid #ffe2ed68; border-radius: 26px 26px 0 0; color: #fff5f7;
+  background: linear-gradient(150deg, #713c53, #2a1121);
+  box-shadow: inset 0 1px #fff1f94d, 0 -8px 26px #10050f66;
+}
+#currency-sheet::backdrop { background: #10061155; }
+@supports ((backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px))) {
+  #currency-sheet {
+    background: linear-gradient(150deg, #713c53bf, #2a1121ec);
+    -webkit-backdrop-filter: blur(16px) saturate(135%);
+    backdrop-filter: blur(16px) saturate(135%);
+  }
+}
+.currency-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+.currency-options button { border: 1px solid #ffd9e649; background: #ffffff15; color: #fff5f7; }
+.currency-options button[aria-pressed="true"] { background: linear-gradient(150deg, #ffdbe975, #f5b2ca33); border-color: #ffe3ed8c; }
 #support-answer p { color: #f5cbd9; line-height: 1.5; }
 #open-guide { margin-bottom: 6px; }
 #welcome-guide { width: min(calc(100% - 28px), 450px); box-sizing: border-box; padding: 18px; border: 1px solid #895167; border-radius: 24px; background: radial-gradient(ellipse at top left, #77304e, #391224 72%); color: #fff5f7; overflow: hidden; }
@@ -192,11 +211,12 @@ h2 { margin: 0 0 14px; letter-spacing: -.035em; }
   .promo[open] > :not(summary) {
     animation: slide-in 320ms var(--panel-ease) both;
   }
-  #support-answer[open] { animation: sheet-in 380ms var(--panel-ease) both; }
+  #support-answer[open], #currency-sheet[open] { animation: sheet-in 380ms var(--panel-ease) both; }
   #welcome-guide[open] { animation: slide-in 360ms var(--panel-ease) both; }
   .kyc-viewfinder[open] { animation: fade-in 320ms var(--panel-ease) both; }
   #welcome-guide[open]::backdrop,
-  #support-answer[open]::backdrop { animation: fade-in 300ms var(--panel-ease) both; }
+  #support-answer[open]::backdrop,
+  #currency-sheet[open]::backdrop { animation: fade-in 300ms var(--panel-ease) both; }
   button, .support-contact, .promo summary {
     transition: transform 110ms ease-out, background-color 150ms ease-out, color 150ms ease-out;
   }

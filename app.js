@@ -4,6 +4,26 @@ const telegram = window.Telegram?.WebApp;
 const form = document.querySelector('#exchange');
 const rub = document.querySelector('#rub');
 const source = document.querySelector('#source-currency');
+const currencySheet = document.querySelector('#currency-sheet');
+const currencyOptions = currencySheet.querySelectorAll('[data-currency]');
+document.querySelector('#open-currency').addEventListener('click', () => {
+  for (const button of currencyOptions) {
+    const option = [...source.options].find(option => option.value === button.dataset.currency);
+    button.disabled = option.disabled;
+    button.setAttribute('aria-pressed', String(button.dataset.currency === source.value));
+  }
+  currencySheet.showModal();
+  currencySheet.querySelector('[aria-pressed="true"]').focus();
+});
+for (const button of currencyOptions) {
+  button.addEventListener('click', () => {
+    if (source.value !== button.dataset.currency) {
+      source.value = button.dataset.currency;
+      source.dispatchEvent(new Event('change'));
+    }
+    currencySheet.close();
+  });
+}
 const quoteFor = () => config?.currencies?.[source.value] ?? (source.value === 'RUB' ? config : undefined);
 const vnd = document.querySelector('#vnd');
 const status = document.querySelector('#status');
@@ -958,6 +978,7 @@ function renderLanguage() {
 const defaults = { RUB: [1000, 5000, 10000], USD: [10, 50, 100] };
 
 function renderQuote() {
+  document.querySelector('#current-currency').textContent = source.value;
   const selected = quoteFor();
   const rate = document.querySelector('#rate');
   rate.textContent = selected
