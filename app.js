@@ -25,6 +25,8 @@ const kycStep = document.querySelector('#kyc-step');
 const kycInstruction = document.querySelector('#kyc-instruction');
 const kycVideo = document.querySelector('#kyc-video');
 const kycViewfinder = document.querySelector('#kyc-viewfinder');
+const kycCameraStep = document.querySelector('#kyc-camera-step');
+const kycCameraInstruction = document.querySelector('#kyc-camera-instruction');
 const kycPreview = document.querySelector('#kyc-preview');
 const kycOpenCamera = document.querySelector('#kyc-open-camera');
 const kycTakePhoto = document.querySelector('#kyc-take-photo');
@@ -451,11 +453,12 @@ function renderKyc() {
   kycSupport.hidden = kycState !== 'review';
   kycRetrySave.hidden = kycState !== 'saveError';
   kycViewfinder.dataset.kind = selfie ? 'selfie' : 'passport';
-  kycViewfinder.hidden = !cameraStream;
+  kycCameraStep.textContent = kycStep.textContent;
+  kycCameraInstruction.textContent = kycInstruction.textContent;
+  if (cameraStream && !kycViewfinder.open) kycViewfinder.showModal();
   kycPreview.hidden = !previewReady;
   kycOpenCamera.hidden = processing || previewReady || Boolean(cameraStream);
   kycOpenCamera.disabled = cameraOpening;
-  kycTakePhoto.hidden = !cameraStream;
   kycTakePhoto.disabled = !kycVideo.videoWidth;
   kycConfirmPhoto.hidden = !previewReady;
   kycRetake.hidden = !previewReady;
@@ -468,6 +471,7 @@ function stopKycCamera() {
   cameraStream?.getTracks().forEach(track => track.stop());
   cameraStream = null;
   kycVideo.srcObject = null;
+  if (kycViewfinder.open) kycViewfinder.close();
 }
 
 function clearKycPhoto() {
@@ -512,6 +516,15 @@ function previewKycPhoto(source, width, height) {
 }
 
 kycOpenCamera.addEventListener('click', openKycCamera);
+document.querySelector('#kyc-close-camera').addEventListener('click', () => {
+  stopKycCamera();
+  renderKyc();
+  kycOpenCamera.focus();
+});
+kycViewfinder.addEventListener('cancel', event => {
+  event.preventDefault();
+  document.querySelector('#kyc-close-camera').click();
+});
 kycVideo.addEventListener('loadedmetadata', renderKyc);
 kycTakePhoto.addEventListener('click', () => {
   if (!cameraStream || !kycVideo.videoWidth) return;
