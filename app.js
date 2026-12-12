@@ -507,6 +507,7 @@ async function loadConfig() {
 
 const language = document.querySelector('#language');
 const english = {
+  "Админ-панель": "Admin panel",
   "Поддержка": "Support",
   "Связаться с поддержкой": "Contact support",
   "Частые вопросы": "Frequently asked questions",

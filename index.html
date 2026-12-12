@@ -5,14 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#210813">
   <title>VND BRO · RUB / USD → VND</title>
-  <link rel="stylesheet" href="style.css?v=support">
+  <link rel="stylesheet" href="style.css?v=admin-header">
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
-  <script src="app.js?v=support" defer></script>
+  <script src="app.js?v=admin-header" defer></script>
 </head>
 <body>
   <main>
     <header>
-      <div class="topbar"><p class="brand"><span aria-hidden="true">⇄</span> VND BRO</p><select id="language" aria-label="Язык" data-label="Язык"><option value="ru">Русский</option><option value="en">English</option></select></div>
+      <div class="topbar">
+        <p class="brand"><span aria-hidden="true">⇄</span> VND BRO</p>
+        <button id="open-promo-admin" type="button" aria-pressed="false" aria-controls="promo-admin" data-copy="Админ-панель" hidden>Админ-панель</button>
+        <select id="language" aria-label="Язык" data-label="Язык"><option value="ru">Русский</option><option value="en">English</option></select>
+      </div>
       <h1 data-copy="Обмен на донги">Обмен на донги</h1>
       <p class="intro" data-copy="Посмотри, сколько получишь во Вьетнаме">Посмотри, сколько получишь во Вьетнаме</p>
     </header>
@@ -20,7 +24,6 @@
       <button id="open-exchange" type="button" aria-pressed="true" data-copy="Обмен">Обмен</button>
       <button id="open-history" type="button" aria-pressed="false" data-copy="Мои заявки">Мои заявки</button>
       <button id="open-support" type="button" aria-pressed="false" aria-controls="support" data-copy="Поддержка">Поддержка</button>
-      <button id="open-promo-admin" type="button" aria-pressed="false" aria-controls="promo-admin" data-copy="Промокоды" hidden>Промокоды</button>
     </nav>
     <section id="calculator" class="card" aria-label="Калькулятор обмена" data-label="Калькулятор обмена">
       <form id="exchange">
@@ -75,7 +78,8 @@
       <div id="support-questions"></div>
     </section>
     <section id="promo-admin" class="card" aria-labelledby="promo-admin-title" hidden>
-      <h2 id="promo-admin-title" data-copy="Промокоды">Промокоды</h2>
+      <h2 id="promo-admin-title" data-copy="Админ-панель">Админ-панель</h2>
+      <h3 data-copy="Промокоды">Промокоды</h3>
       <form id="create-promo">
         <label for="new-promo" data-copy="Код">Код</label>
         <input id="new-promo" maxlength="32" pattern="[A-Za-z0-9_\-]{1,32}" aria-describedby="promo-name-status" required>
