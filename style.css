@@ -42,10 +42,12 @@ output { overflow-wrap: anywhere; }
 .details p { margin: 0; }
 fieldset { margin: 0 0 16px; padding: 0; border: 0; }
 legend { margin-bottom: 8px; color: #f5cbd9; font-size: 14px; }
-.scenarios { display: flex; flex-wrap: wrap; gap: 8px; }
-.scenarios label { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 10px; border: 1px solid #ffffff31; border-radius: 11px; cursor: pointer; }
+.scenarios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.scenarios label { position: relative; display: grid; place-items: center; min-height: 44px; padding: 6px 2px; border: 1px solid #ffffff31; border-radius: 11px; cursor: pointer; text-align: center; font-size: clamp(11px, 3.5vw, 14px); overflow-wrap: anywhere; }
 .scenarios label:has(input:checked) { background: #ffffff21; color: #fff5f7; }
-.scenarios input { width: auto; margin: 0; accent-color: #f7b8cf; }
+.scenarios label:has(input:focus-visible) { outline: 2px solid #ffcadc; outline-offset: 2px; }
+.scenarios input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+#scenario-description { margin: 9px 0 0; color: #f5cbd9; font-size: 13px; line-height: 1.4; }
 button { width: 100%; border: 0; border-radius: 15px; min-height: 52px; padding: 12px; background: linear-gradient(115deg, #ffdee9, #efadc4); color: #420d25; font: inherit; font-weight: 700; cursor: pointer; }
 button:disabled { opacity: .56; cursor: default; }
 :focus-visible { outline: 2px solid #ffcadc; outline-offset: 4px; }

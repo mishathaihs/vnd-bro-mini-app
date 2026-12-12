@@ -229,6 +229,9 @@ async function loadConfig() {
 
 const language = document.querySelector('#language');
 const english = {
+  "Демо-оплата подтверждается, затем выплата проходит успешно.": "The demo payment is confirmed and the payout succeeds.",
+  "Демо-оплата не поступает, и срок заявки истекает.": "No demo payment arrives and the order expires.",
+  "Демо-оплата подтверждается, но выплата не проходит. Затем оформляется возврат.": "The demo payment is confirmed, the payout fails, and a refund follows.",
   "Очистить историю": "Clear history",
   "Удалить заявку": "Delete order",
   "Удалить эту заявку?": "Delete this order?",
@@ -289,6 +292,22 @@ function translate(value) {
   return (language.value === 'en' ? english[value] : russian[value]) ?? value;
 }
 
+const scenarioDescriptions = {
+  success: 'Демо-оплата подтверждается, затем выплата проходит успешно.',
+  expired: 'Демо-оплата не поступает, и срок заявки истекает.',
+  refund: 'Демо-оплата подтверждается, но выплата не проходит. Затем оформляется возврат.',
+};
+const scenarioDescription = document.querySelector('#scenario-description');
+
+function renderScenario() {
+  const selected = form.querySelector('[name="scenario"]:checked');
+  scenarioDescription.textContent = translate(scenarioDescriptions[selected.value]);
+}
+
+for (const input of form.querySelectorAll('[name="scenario"]')) {
+  input.addEventListener('change', renderScenario);
+}
+
 function renderLanguage() {
   document.documentElement.lang = language.value;
   const locale = language.value === 'en' ? 'en-US' : 'ru-RU';
@@ -300,6 +319,7 @@ function renderLanguage() {
   submit.textContent = translate(busy ? 'Сохраняем…' : 'Создать тестовую заявку');
   status.textContent = translate(status.textContent);
   renderQuote();
+  renderScenario();
   if (!document.querySelector('#history').hidden) void showHistory(true);
 }
 
