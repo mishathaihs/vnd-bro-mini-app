@@ -18,6 +18,7 @@ const historyPanel = document.querySelector('#history');
 const supportPanel = document.querySelector('#support');
 const kycPanel = document.querySelector('#kyc');
 const kycStatus = document.querySelector('#kyc-status');
+const kycBack = document.querySelector('#kyc-back');
 const passportPhoto = document.querySelector('#passport-photo');
 const kycSupport = document.querySelector('#kyc-support');
 const kycStatuses = {
@@ -393,12 +394,12 @@ exchangeButton.addEventListener('click', () => showTab('exchange'));
 historyButton.addEventListener('click', () => showTab('history'));
 promoAdminButton.addEventListener('click', () => showTab('admin'));
 supportButton.addEventListener('click', () => showTab('support'));
-document.querySelector('#open-kyc').addEventListener('click', () => showTab('kyc'));
-document.querySelector('#kyc-back').addEventListener('click', () => showTab('exchange'));
+kycBack.addEventListener('click', () => showTab('exchange'));
 kycSupport.addEventListener('click', () => showTab('support'));
 
 function renderKyc() {
   kycStatus.textContent = translate(kycStatuses[kycState]);
+  kycBack.textContent = translate(kycState === 'recognized' ? 'Продолжить обмен' : 'К обмену');
   kycSupport.hidden = kycState !== 'review';
 }
 
@@ -471,6 +472,11 @@ form.addEventListener('submit', async (event) => {
   if (amount === null || busy || offline) return;
   if (!telegram?.initData) {
     status.textContent = translate('Открой Mini App в Telegram, чтобы сохранить заявку.');
+    return;
+  }
+  if (kycState !== 'recognized') {
+    await showTab('kyc');
+    kycPanel.scrollIntoView({ block: 'start' });
     return;
   }
   const rawPromo = promoInput.value.trim();
@@ -562,6 +568,7 @@ const english = {
   "Выбери фото JPEG, PNG или WebP размером до 12 МБ.": "Choose a JPEG, PNG or WebP photo up to 12 MB.",
   "Не удалось запустить распознавание. Попробуй переоткрыть Mini App.": "Could not start recognition. Try reopening the Mini App.",
   "К обмену": "Back to exchange",
+  "Продолжить обмен": "Continue exchange",
   "Админ-панель": "Admin panel",
   "Поддержка": "Support",
   "Связаться с поддержкой": "Contact support",
