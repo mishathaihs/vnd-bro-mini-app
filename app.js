@@ -16,6 +16,7 @@ const promoAdminButton = document.querySelector('#open-promo-admin');
 const calculator = document.querySelector('#calculator');
 const historyPanel = document.querySelector('#history');
 const promoForm = document.querySelector('#create-promo');
+const promoExpiry = document.querySelector('#promo-expiry');
 const promoCodes = document.querySelector('#promo-codes');
 const adminStatus = document.querySelector('#admin-status');
 const newPromo = document.querySelector('#new-promo');
@@ -226,10 +227,15 @@ function checkPromoName() {
 }
 
 newPromo.addEventListener('input', checkPromoName);
+promoExpiry.addEventListener('input', () => {
+  if (/^\d{5,}-/.test(promoExpiry.value)) {
+    promoExpiry.value = promoExpiry.value.replace(/^(\d{4})\d+(?=-)/, '$1');
+  }
+});
 
 promoForm.addEventListener('submit', event => {
   event.preventDefault();
-  const expiry = promoForm.querySelector('#promo-expiry').value;
+  const expiry = promoExpiry.value;
   const limit = promoForm.querySelector('#promo-limit').value;
   const limitPerUser = promoForm.querySelector('#promo-user-limit').value;
   void saveAdminPromo({

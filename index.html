@@ -7,7 +7,7 @@
   <title>VND BRO · RUB / USD → VND</title>
   <link rel="stylesheet" href="style.css?v=promo-person-limit">
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
-  <script src="app.js?v=promo-name-check" defer></script>
+  <script src="app.js?v=promo-four-digit-year" defer></script>
 </head>
 <body>
   <main>
@@ -76,7 +76,7 @@
         <label for="promo-fee" data-copy="Итоговая комиссия, %">Итоговая комиссия, %</label>
         <input id="promo-fee" type="number" min="0" max="3.99" step="0.01" value="3" required>
         <label for="promo-expiry" data-copy="Действует до (местное время)">Действует до (местное время)</label>
-        <input id="promo-expiry" type="datetime-local">
+        <input id="promo-expiry" type="datetime-local" max="9999-12-31T23:59">
         <label for="promo-limit" data-copy="Общий лимит применений">Общий лимит применений</label>
         <input id="promo-limit" type="number" min="1" step="1">
         <label for="promo-user-limit" data-copy="Лимит на пользователя">Лимит на пользователя</label>
