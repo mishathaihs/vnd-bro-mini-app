@@ -49,8 +49,6 @@ output { overflow-wrap: anywhere; }
 #promo-hint, .order-promo { color: #f5cbd9; font-size: 13px; }
 #promo-hint { margin: 8px 0 12px; }
 #apply-promo { margin-top: 8px; }
-#promo-admin { margin-top: 14px; }
-#promo-admin summary { cursor: pointer; font-weight: 700; }
 #create-promo { display: grid; gap: 8px; margin-top: 14px; }
 #create-promo input { padding: 8px 10px; border: 1px solid #ffffff31; background: #1f081961; font-size: 16px; letter-spacing: normal; }
 #promo-codes { display: grid; gap: 8px; padding: 0; margin: 10px 0 0; list-style: none; }
@@ -64,6 +62,7 @@ footer { margin-top: 21px; text-align: center; font-size: 13px; }
 .tabs, .presets { display: flex; gap: 8px; }
 .tabs { margin-bottom: 13px; padding: 5px; border-radius: 17px; background: #1f081961; }
 .tabs button, .presets button { min-height: 42px; padding: 7px 9px; background: transparent; color: #f6c6d5; font-size: 14px; }
+.tabs button { min-width: 0; overflow-wrap: anywhere; }
 .tabs button[aria-pressed="true"], .presets button { background: #ffffff1c; color: #fff5f7; }
 .presets { margin-top: 9px; }
 .presets button { min-height: 38px; border-radius: 11px; }

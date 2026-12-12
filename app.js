@@ -12,6 +12,9 @@ const promoInput = document.querySelector('#promo-code');
 const promoHint = document.querySelector('#promo-hint');
 const applyPromo = document.querySelector('#apply-promo');
 const promoAdmin = document.querySelector('#promo-admin');
+const promoAdminButton = document.querySelector('#open-promo-admin');
+const calculator = document.querySelector('#calculator');
+const historyPanel = document.querySelector('#history');
 const promoForm = document.querySelector('#create-promo');
 const promoCodes = document.querySelector('#promo-codes');
 const adminStatus = document.querySelector('#admin-status');
@@ -168,9 +171,6 @@ async function saveAdminPromo(data) {
   }
 }
 
-promoAdmin.addEventListener('toggle', () => {
-  if (promoAdmin.open) void loadAdminCodes();
-});
 promoForm.addEventListener('submit', event => {
   event.preventDefault();
   const expiry = promoForm.querySelector('#promo-expiry').value;
@@ -201,15 +201,19 @@ for (const button of document.querySelectorAll('[data-rub]')) {
   });
 }
 
-async function showHistory(show) {
+async function showTab(tab) {
+  if (tab === 'admin' && promoAdminButton.hidden) return;
   const generation = ++historyGeneration;
   clearTimeout(refreshTimer);
-  document.querySelector('#calculator').hidden = show;
-  document.querySelector('#history').hidden = !show;
-  exchangeButton.setAttribute('aria-pressed', String(!show));
-  historyButton.setAttribute('aria-pressed', String(show));
+  calculator.hidden = tab !== 'exchange';
+  historyPanel.hidden = tab !== 'history';
+  promoAdmin.hidden = tab !== 'admin';
+  exchangeButton.setAttribute('aria-pressed', String(tab === 'exchange'));
+  historyButton.setAttribute('aria-pressed', String(tab === 'history'));
+  promoAdminButton.setAttribute('aria-pressed', String(tab === 'admin'));
   clearHistory.disabled = true;
-  if (!show) return;
+  if (tab === 'admin') return loadAdminCodes();
+  if (tab !== 'history') return;
   if (!telegram?.initData) {
     historyStatus.textContent = translate('История доступна при запуске из Telegram.');
     return;
@@ -286,7 +290,7 @@ async function removeHistory(id) {
     await request('/api/orders?' + params, { method: 'DELETE', headers: headers() });
   } catch {
     if (!document.querySelector('#history').hidden) {
-      await showHistory(true);
+      await showTab('history');
       historyStatus.textContent = translate('Не удалось удалить заявки.');
     }
     return;
@@ -294,12 +298,13 @@ async function removeHistory(id) {
     deleting = false;
     clearHistory.disabled = !orders.children.length;
   }
-  if (!document.querySelector('#history').hidden) await showHistory(true);
+  if (!historyPanel.hidden) await showTab('history');
 }
 
 clearHistory.addEventListener('click', () => removeHistory());
-exchangeButton.addEventListener('click', () => showHistory(false));
-historyButton.addEventListener('click', () => showHistory(true));
+exchangeButton.addEventListener('click', () => showTab('exchange'));
+historyButton.addEventListener('click', () => showTab('history'));
+promoAdminButton.addEventListener('click', () => showTab('admin'));
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -335,7 +340,7 @@ form.addEventListener('submit', async (event) => {
     });
     pending = null;
     status.textContent = translate('Тестовая заявка создана.');
-    await showHistory(true);
+    await showTab('history');
   } catch (error) {
     if (error.message === promoUnavailable) {
       appliedPromo = null;
@@ -367,7 +372,7 @@ async function loadConfig() {
     renderQuote();
     if (telegram?.initData) {
       request('/api/promo', { headers: headers() })
-        .then(({ canManage }) => { promoAdmin.hidden = !canManage; })
+        .then(({ canManage }) => { promoAdminButton.hidden = !canManage; })
         .catch(() => {});
     }
   } catch {
@@ -478,7 +483,7 @@ function renderLanguage() {
   adminStatus.textContent = translate(adminStatus.textContent);
   renderAdminCodes();
   renderQuote();
-  if (!document.querySelector('#history').hidden) void showHistory(true);
+  if (!historyPanel.hidden) void showTab('history');
 }
 
 const defaults = { RUB: [1000, 5000, 10000], USD: [10, 50, 100] };

@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#210813">
   <title>VND BRO · RUB / USD → VND</title>
-  <link rel="stylesheet" href="style.css?v=promo-admin">
+  <link rel="stylesheet" href="style.css?v=promo-tab">
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
-  <script src="app.js?v=promo-admin" defer></script>
+  <script src="app.js?v=promo-tab" defer></script>
 </head>
 <body>
   <main>
@@ -19,6 +19,7 @@
     <nav class="tabs" aria-label="Разделы" data-label="Разделы">
       <button id="open-exchange" type="button" aria-pressed="true" data-copy="Обмен">Обмен</button>
       <button id="open-history" type="button" aria-pressed="false" data-copy="Мои заявки">Мои заявки</button>
+      <button id="open-promo-admin" type="button" aria-pressed="false" aria-controls="promo-admin" data-copy="Промокоды" hidden>Промокоды</button>
     </nav>
     <section id="calculator" class="card" aria-label="Калькулятор обмена" data-label="Калькулятор обмена">
       <form id="exchange">
@@ -66,8 +67,8 @@
       <p id="history-status" role="status"></p>
       <ul id="orders"></ul>
     </section>
-    <details id="promo-admin" class="card" hidden>
-      <summary data-copy="Промокоды">Промокоды</summary>
+    <section id="promo-admin" class="card" aria-labelledby="promo-admin-title" hidden>
+      <h2 id="promo-admin-title" data-copy="Промокоды">Промокоды</h2>
       <form id="create-promo">
         <label for="new-promo" data-copy="Код">Код</label>
         <input id="new-promo" maxlength="32" pattern="[A-Za-z0-9_\-]{1,32}" required>
@@ -81,7 +82,7 @@
       </form>
       <p id="admin-status" role="status"></p>
       <ul id="promo-codes"></ul>
-    </details>
+    </section>
     <footer data-copy="Демо · реальные платежи отключены">Демо · реальные платежи отключены</footer>
   </main>
 </body>
