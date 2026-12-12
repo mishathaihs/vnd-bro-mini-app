@@ -18,14 +18,12 @@ const historyPanel = document.querySelector('#history');
 const supportPanel = document.querySelector('#support');
 const kycPanel = document.querySelector('#kyc');
 const kycStatus = document.querySelector('#kyc-status');
-const startKyc = document.querySelector('#start-kyc');
 const kycDemoActions = document.querySelector('#kyc-demo-actions');
 const kycSupport = document.querySelector('#kyc-support');
 const kycStatuses = {
   idle: 'Проверка ещё не начата',
-  pending: 'Тестовая заявка на проверке',
-  approved: 'Тестовая проверка пройдена',
-  retry: 'Нужна повторная проверка',
+  approved: 'Тестовый образец прошёл предварительную проверку.',
+  review: 'Даты не совпадают. Нужна ручная проверка.',
 };
 let kycState = 'idle';
 const supportButton = document.querySelector('#open-support');
@@ -398,19 +396,17 @@ kycSupport.addEventListener('click', () => showTab('support'));
 
 function renderKyc() {
   kycStatus.textContent = translate(kycStatuses[kycState]);
-  startKyc.hidden = kycState === 'pending' || kycState === 'approved';
-  startKyc.textContent = translate(kycState === 'retry' ? 'Повторить проверку' : 'Начать тестовую проверку');
-  kycDemoActions.hidden = kycState !== 'pending';
-  kycSupport.hidden = kycState !== 'retry';
+  kycSupport.hidden = kycState !== 'review';
 }
 
-startKyc.addEventListener('click', () => {
-  kycState = 'pending';
-  renderKyc();
-});
-for (const button of kycDemoActions.querySelectorAll('[data-kyc-result]')) {
+const demoDocuments = {
+  consistent: { printedBirthDate: '1990-06-15', encodedBirthDate: '1990-06-15' },
+  mismatch: { printedBirthDate: '1990-06-15', encodedBirthDate: '1990-06-16' },
+};
+for (const button of kycDemoActions.querySelectorAll('[data-kyc-sample]')) {
   button.addEventListener('click', () => {
-    kycState = button.dataset.kycResult;
+    const sample = demoDocuments[button.dataset.kycSample];
+    kycState = sample.printedBirthDate === sample.encodedBirthDate ? 'approved' : 'review';
     renderKyc();
   });
 }
@@ -544,14 +540,11 @@ const language = document.querySelector('#language');
 const english = {
   "Верификация личности": "Identity verification",
   "Демо-режим. Для проверки используются вымышленные данные.": "Demo mode. This check uses fictional data.",
-  "Начать тестовую проверку": "Start test verification",
-  "Имитировать подтверждение": "Simulate approval",
-  "Имитировать повторную проверку": "Simulate retry request",
-  "Повторить проверку": "Retry verification",
+  "Проверить тестовый документ": "Check sample document",
+  "Проверить образец с расхождением": "Check sample with conflicting data",
   "Проверка ещё не начата": "Verification not started",
-  "Тестовая заявка на проверке": "Test verification in review",
-  "Тестовая проверка пройдена": "Test verification approved",
-  "Нужна повторная проверка": "Verification needs to be repeated",
+  "Тестовый образец прошёл предварительную проверку.": "This sample passed the initial check.",
+  "Даты не совпадают. Нужна ручная проверка.": "The dates do not match. Manual review is needed.",
   "К обмену": "Back to exchange",
   "Админ-панель": "Admin panel",
   "Поддержка": "Support",

@@ -7,7 +7,7 @@
   <title>VND BRO · RUB / USD → VND</title>
   <link rel="stylesheet" href="style.css?v=kyc-demo">
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
-  <script src="app.js?v=kyc-demo" defer></script>
+  <script src="app.js?v=kyc-triage" defer></script>
 </head>
 <body>
   <main>
@@ -76,10 +76,9 @@
       <h2 id="kyc-title" data-copy="Верификация личности">Верификация личности</h2>
       <p class="kyc-copy" data-copy="Демо-режим. Для проверки используются вымышленные данные.">Демо-режим. Для проверки используются вымышленные данные.</p>
       <p id="kyc-status" class="kyc-status" role="status"></p>
-      <button id="start-kyc" type="button" data-copy="Начать тестовую проверку">Начать тестовую проверку</button>
-      <div id="kyc-demo-actions" class="kyc-actions" hidden>
-        <button class="order-delete" type="button" data-kyc-result="approved" data-copy="Имитировать подтверждение">Имитировать подтверждение</button>
-        <button class="order-delete" type="button" data-kyc-result="retry" data-copy="Имитировать повторную проверку">Имитировать повторную проверку</button>
+      <div id="kyc-demo-actions" class="kyc-actions">
+        <button class="order-delete" type="button" data-kyc-sample="consistent" data-copy="Проверить тестовый документ">Проверить тестовый документ</button>
+        <button class="order-delete" type="button" data-kyc-sample="mismatch" data-copy="Проверить образец с расхождением">Проверить образец с расхождением</button>
       </div>
       <div class="kyc-links">
         <button id="kyc-back" class="order-delete" type="button" data-copy="К обмену">К обмену</button>
