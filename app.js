@@ -5,24 +5,61 @@ const form = document.querySelector('#exchange');
 const rub = document.querySelector('#rub');
 const source = document.querySelector('#source-currency');
 const currencySheet = document.querySelector('#currency-sheet');
-const currencyOptions = currencySheet.querySelectorAll('[data-currency]');
-document.querySelector('#open-currency').addEventListener('click', () => {
+const currencyTrack = currencySheet.querySelector('.currency-options');
+const currencyOptions = [...currencyTrack.querySelectorAll('[data-currency]')];
+let currencyDrag;
+
+function syncCurrencyPicker() {
+  currencyTrack.dataset.selected = source.value;
   for (const button of currencyOptions) {
     const option = [...source.options].find(option => option.value === button.dataset.currency);
     button.disabled = option.disabled;
     button.setAttribute('aria-pressed', String(button.dataset.currency === source.value));
   }
+}
+
+function selectCurrency(button) {
+  if (button.disabled || source.value === button.dataset.currency) return;
+  source.value = button.dataset.currency;
+  source.dispatchEvent(new Event('change'));
+  syncCurrencyPicker();
+}
+
+document.querySelector('#open-currency').addEventListener('click', () => {
+  syncCurrencyPicker();
   currencySheet.showModal();
   currencySheet.querySelector('[aria-pressed="true"]').focus();
 });
 for (const button of currencyOptions) {
-  button.addEventListener('click', () => {
-    if (source.value !== button.dataset.currency) {
-      source.value = button.dataset.currency;
-      source.dispatchEvent(new Event('change'));
-    }
-    currencySheet.close();
-  });
+  button.addEventListener('click', () => selectCurrency(button));
+}
+
+currencyTrack.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.button !== 0 || !event.target.closest('[aria-pressed="true"]')
+      || currencyOptions.some(button => button.disabled)) return;
+  currencyDrag = { id: event.pointerId, start: event.clientX };
+});
+currencyTrack.addEventListener('pointermove', event => {
+  if (currencyDrag?.id !== event.pointerId) return;
+  const distance = event.clientX - currencyDrag.start;
+  if (Math.abs(distance) < 6 && !currencyTrack.hasPointerCapture(event.pointerId)) return;
+  currencyTrack.setPointerCapture(event.pointerId);
+  const progress = (source.value === 'USD' ? 100 : 0) + 200 * distance / currencyTrack.clientWidth;
+  currencyTrack.style.setProperty('--drag-position', Math.max(0, Math.min(100, progress)) + '%');
+});
+function endCurrencyDrag(event) {
+  if (currencyDrag?.id !== event.pointerId) return;
+  const position = currencyTrack.style.getPropertyValue('--drag-position');
+  currencyDrag = null;
+  currencyTrack.style.removeProperty('--drag-position');
+  if (event.type === 'pointerup' && position) {
+    const button = currencyOptions[Number.parseFloat(position) >= 50 ? 1 : 0];
+    selectCurrency(button);
+    button.focus();
+  }
+}
+for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  window.addEventListener(event, endCurrencyDrag);
 }
 const quoteFor = () => config?.currencies?.[source.value] ?? (source.value === 'RUB' ? config : undefined);
 const vnd = document.querySelector('#vnd');

@@ -147,9 +147,26 @@ footer { margin-top: 21px; text-align: center; font-size: 13px; }
     backdrop-filter: blur(16px) saturate(135%);
   }
 }
-.currency-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
-.currency-options button { border: 1px solid #ffd9e649; background: #ffffff15; color: #fff5f7; }
-.currency-options button[aria-pressed="true"] { background: linear-gradient(150deg, #ffdbe975, #f5b2ca33); border-color: #ffe3ed8c; }
+.currency-options {
+  --selected-position: 0%;
+  position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 16px 0; padding: 5px; border-radius: 999px; touch-action: pan-y; user-select: none;
+  border: 1px solid #ffc1d44d; background: linear-gradient(100deg, #361024, #7c254a 50%, #4e163b);
+  box-shadow: inset 0 2px 9px #170610a8;
+}
+.currency-options[data-selected="USD"] { --selected-position: 100%; }
+.currency-options::before {
+  content: ""; position: absolute; pointer-events: none; z-index: -1;
+  inset: 4px auto 4px 4px; width: calc((100% - 8px) / 2); border-radius: 999px;
+  transform: translateX(var(--drag-position, var(--selected-position)));
+  background: radial-gradient(ellipse at 30% 0%, #ffe2f29c, transparent 66%),
+    radial-gradient(ellipse at 83% 108%, #f48ec297, transparent 58%),
+    linear-gradient(145deg, #a6527f99, #5a2043a6 60%, #a4597994);
+  border: 1px solid #ffe2ee91;
+  box-shadow: inset 0 2px 3px #fff1fb91, inset 0 -2px 5px #f8a9d274, 0 4px 10px #20091ba8;
+}
+.currency-options button { min-height: 48px; border-radius: 999px; background: transparent; color: #ffe0ec; }
+.currency-options button[aria-pressed="true"] { color: #fff; text-shadow: 0 1px 4px #390b2d; cursor: grab; }
 #support-answer p { color: #f5cbd9; line-height: 1.5; }
 #open-guide { margin-bottom: 6px; }
 #welcome-guide { width: min(calc(100% - 28px), 450px); box-sizing: border-box; padding: 18px; border: 1px solid #895167; border-radius: 24px; background: radial-gradient(ellipse at top left, #77304e, #391224 72%); color: #fff5f7; overflow: hidden; }
@@ -206,6 +223,8 @@ h2 { margin: 0 0 14px; letter-spacing: -.035em; }
 @media (prefers-reduced-motion: no-preference) {
   :root { --panel-ease: cubic-bezier(.25, .55, .35, 1); }
   .tabs::before { transition: transform 320ms var(--panel-ease), opacity 220ms ease; }
+  .currency-options::before { transition: transform 320ms var(--panel-ease); }
+  .currency-options[style*="--drag-position"]::before { transition: none; }
   main > section.card:not([hidden]),
   .kyc-preview:not([hidden]),
   .promo[open] > :not(summary) {
