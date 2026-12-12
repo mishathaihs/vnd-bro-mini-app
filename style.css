@@ -134,33 +134,17 @@ footer { margin-top: 21px; text-align: center; font-size: 13px; }
 #support-questions button, #open-guide { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; background: #ffffff13; color: inherit; text-align: left; font-size: 14px; }
 #support-answer { margin: auto auto 0; width: min(100%, 526px); max-width: 100%; padding: 20px 20px max(20px, env(safe-area-inset-bottom)); border: 1px solid #895167; border-radius: 24px 24px 0 0; background: #42172b; color: #fff5f7; }
 #support-answer::backdrop { background: #100611aa; }
-#open-currency { width: auto; min-height: 44px; border: 1px solid #ffd9e64d; color: #fff5f7; background: linear-gradient(150deg, #ffdbe94d, #ffffff12); }
-#currency-sheet {
-  margin: auto auto 0; width: min(100%, 526px); max-width: 100%;
-  padding: 18px 18px max(18px, env(safe-area-inset-bottom));
-  border: 1px solid #ffe2ed68; border-radius: 26px 26px 0 0; color: #fff5f7;
-  background: linear-gradient(150deg, #713c53, #2a1121);
-  box-shadow: inset 0 1px #fff1f94d, 0 -8px 26px #10050f66;
-}
-#currency-sheet::backdrop { background: #10061155; }
-@supports ((backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px))) {
-  #currency-sheet {
-    background: linear-gradient(150deg, #713c53bf, #2a1121ec);
-    -webkit-backdrop-filter: blur(16px) saturate(135%);
-    backdrop-filter: blur(16px) saturate(135%);
-  }
-}
 .currency-options {
   --selected-position: 0%;
   position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin: 16px 0; padding: 5px; border-radius: 999px; touch-action: pan-y; user-select: none;
+  flex: 0 0 112px; padding: 2px; border-radius: 999px; touch-action: pan-y; user-select: none;
   border: 1px solid #ffc1d44d; background: linear-gradient(100deg, #361024, #7c254a 50%, #4e163b);
   box-shadow: inset 0 2px 9px #170610a8;
 }
 .currency-options[data-selected="USD"] { --selected-position: 100%; }
 .currency-options::before {
   content: ""; position: absolute; pointer-events: none; z-index: -1;
-  inset: 4px auto 4px 4px; width: calc((100% - 8px) / 2); border-radius: 999px;
+  inset: 2px auto 2px 2px; width: calc((100% - 4px) / 2); border-radius: 999px;
   transform: translateX(var(--drag-position, var(--selected-position)));
   background: radial-gradient(ellipse at 30% 0%, #ffe2f29c, transparent 66%),
     radial-gradient(ellipse at 83% 108%, #f48ec297, transparent 58%),
@@ -168,7 +152,7 @@ footer { margin-top: 21px; text-align: center; font-size: 13px; }
   border: 1px solid #ffe2ee91;
   box-shadow: inset 0 2px 3px #fff1fb91, inset 0 -2px 5px #f8a9d274, 0 4px 10px #20091ba8;
 }
-.currency-options button { min-height: 48px; border-radius: 999px; background: transparent; color: #ffe0ec; }
+.currency-options button { min-height: 44px; padding: 4px; font-size: 13px; border-radius: 999px; background: transparent; color: #ffe0ec; }
 .currency-options button[aria-pressed="true"] { color: #fff; text-shadow: 0 1px 4px #390b2d; cursor: grab; }
 #support-answer p { color: #f5cbd9; line-height: 1.5; }
 #open-guide { margin-bottom: 6px; }
@@ -241,12 +225,11 @@ h2 { margin: 0 0 14px; letter-spacing: -.035em; }
   .promo[open] > :not(summary) {
     animation: slide-in 320ms var(--panel-ease) both;
   }
-  #support-answer[open], #currency-sheet[open] { animation: sheet-in 380ms var(--panel-ease) both; }
+  #support-answer[open] { animation: sheet-in 380ms var(--panel-ease) both; }
   #welcome-guide[open] { animation: slide-in 360ms var(--panel-ease) both; }
   .kyc-viewfinder[open] { animation: fade-in 320ms var(--panel-ease) both; }
   #welcome-guide[open]::backdrop,
-  #support-answer[open]::backdrop,
-  #currency-sheet[open]::backdrop { animation: fade-in 300ms var(--panel-ease) both; }
+  #support-answer[open]::backdrop { animation: fade-in 300ms var(--panel-ease) both; }
   button, .support-contact, .promo summary {
     transition: transform 110ms ease-out, background-color 150ms ease-out, color 150ms ease-out;
   }

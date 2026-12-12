@@ -4,8 +4,7 @@ const telegram = window.Telegram?.WebApp;
 const form = document.querySelector('#exchange');
 const rub = document.querySelector('#rub');
 const source = document.querySelector('#source-currency');
-const currencySheet = document.querySelector('#currency-sheet');
-const currencyTrack = currencySheet.querySelector('.currency-options');
+const currencyTrack = document.querySelector('.currency-options');
 const currencyOptions = [...currencyTrack.querySelectorAll('[data-currency]')];
 let currencyDrag;
 
@@ -22,14 +21,7 @@ function selectCurrency(button) {
   if (button.disabled || source.value === button.dataset.currency) return;
   source.value = button.dataset.currency;
   source.dispatchEvent(new Event('change'));
-  syncCurrencyPicker();
 }
-
-document.querySelector('#open-currency').addEventListener('click', () => {
-  syncCurrencyPicker();
-  currencySheet.showModal();
-  currencySheet.querySelector('[aria-pressed="true"]').focus();
-});
 for (const button of currencyOptions) {
   button.addEventListener('click', () => selectCurrency(button));
 }
@@ -844,6 +836,7 @@ async function loadConfig() {
       RUB: { rate: 300, min: 100, max: 1000000 },
       USD: { rate: 25000, min: 1, max: 10000 },
     } };
+    source.options[1].disabled = false;
     status.textContent = translate('Калькулятор работает в демо. Заявки временно недоступны.');
     renderQuote();
   }
@@ -1015,7 +1008,7 @@ function renderLanguage() {
 const defaults = { RUB: [1000, 5000, 10000], USD: [10, 50, 100] };
 
 function renderQuote() {
-  document.querySelector('#current-currency').textContent = source.value;
+  syncCurrencyPicker();
   const selected = quoteFor();
   const rate = document.querySelector('#rate');
   rate.textContent = selected
