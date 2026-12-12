@@ -497,7 +497,7 @@ async function loadConfig() {
     offline = true;
     config = { feeBps: 400, currencies: {
       RUB: { rate: 300, min: 100, max: 100000 },
-      USD: { rate: 25000, min: 1, max: 1000 },
+      USD: { rate: 25000, min: 1, max: 10000 },
     } };
     status.textContent = translate('Калькулятор работает в демо. Заявки временно недоступны.');
     renderQuote();
