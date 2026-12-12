@@ -247,7 +247,7 @@ const english = {
   "Метод недоступен.": "Method unavailable.",
   "Слишком большой запрос.": "Request too large.",
   "Рубли в донги": "Rubles to dong",
-  "Посмотри, сколько получишь во Вьетнаме.": "See how much you’ll receive in Vietnam.",
+  "Посмотри, сколько получишь во Вьетнаме": "See how much you’ll receive in Vietnam.",
   "Обмен": "Exchange",
   "Мои заявки": "My orders",
   "Отдаёшь": "You send",
