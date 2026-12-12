@@ -21,10 +21,25 @@ const kycStatus = document.querySelector('#kyc-status');
 const kycRetrySave = document.querySelector('#kyc-retry-save');
 const kycBack = document.querySelector('#kyc-back');
 const passportPhoto = document.querySelector('#passport-photo');
+const kycStep = document.querySelector('#kyc-step');
+const kycInstruction = document.querySelector('#kyc-instruction');
+const kycVideo = document.querySelector('#kyc-video');
+const kycViewfinder = document.querySelector('#kyc-viewfinder');
+const kycPreview = document.querySelector('#kyc-preview');
+const kycOpenCamera = document.querySelector('#kyc-open-camera');
+const kycTakePhoto = document.querySelector('#kyc-take-photo');
+const kycConfirmPhoto = document.querySelector('#kyc-confirm-photo');
+const kycRetake = document.querySelector('#kyc-retake');
+const kycPick = document.querySelector('#kyc-pick');
+let cameraStream;
+let cameraOpening = false;
+let cameraVersion = 0;
+let previewReady = false;
 const kycSupport = document.querySelector('#kyc-support');
 const kycStatuses = {
   idle: 'Проверка ещё не начата',
   reading: 'Распознаём строки паспорта…',
+  selfie: 'Селфи остаётся на устройстве. Сверка лица пока не выполняется.',
   saving: 'Сохраняем статус проверки…',
   saveError: 'Строка распознана, но статус сохранить не удалось. Попробуй сохранить ещё раз.',
   recognized: 'Контрольные цифры паспортной строки совпали. Подлинность требует отдельной проверки.',
@@ -33,6 +48,7 @@ const kycStatuses = {
   error: 'Не удалось запустить распознавание. Попробуй переоткрыть Mini App.',
 };
 let kycState = 'idle';
+let cameraHint = '';
 let passportStatusLoad;
 const supportButton = document.querySelector('#open-support');
 const contactSupport = document.querySelector('#contact-support');
@@ -291,6 +307,11 @@ for (const button of document.querySelectorAll('[data-rub]')) {
 }
 
 async function showTab(tab) {
+  if (tab !== 'kyc') {
+    stopKycCamera();
+    clearKycPhoto();
+    cameraHint = '';
+  }
   if (tab === 'admin' && promoAdminButton.hidden) return;
   const generation = ++historyGeneration;
   clearTimeout(refreshTimer);
@@ -299,6 +320,7 @@ async function showTab(tab) {
   promoAdmin.hidden = tab !== 'admin';
   supportPanel.hidden = tab !== 'support';
   kycPanel.hidden = tab !== 'kyc';
+  if (tab === 'kyc') renderKyc();
   exchangeButton.setAttribute('aria-pressed', String(tab === 'exchange'));
   historyButton.setAttribute('aria-pressed', String(tab === 'history'));
   promoAdminButton.setAttribute('aria-pressed', String(tab === 'admin'));
@@ -402,11 +424,94 @@ kycBack.addEventListener('click', () => showTab('exchange'));
 kycSupport.addEventListener('click', () => showTab('support'));
 
 function renderKyc() {
-  kycStatus.textContent = translate(kycStatuses[kycState]);
+  const selfie = kycState === 'selfie';
+  const processing = ['reading', 'saving', 'recognized', 'saveError'].includes(kycState);
+  kycStep.textContent = translate(selfie ? '2 из 2 · Селфи' : '1 из 2 · Паспорт');
+  kycInstruction.textContent = translate(selfie
+    ? 'Помести лицо в овал и посмотри прямо в камеру.'
+    : 'Помести страницу загранпаспорта в рамку. Две строки внизу должны быть видны целиком.');
+  kycStatus.textContent = translate(cameraHint || kycStatuses[kycState]);
   kycBack.textContent = translate(kycState === 'recognized' ? 'Продолжить обмен' : 'К обмену');
   kycSupport.hidden = kycState !== 'review';
   kycRetrySave.hidden = kycState !== 'saveError';
+  kycViewfinder.dataset.kind = selfie ? 'selfie' : 'passport';
+  kycViewfinder.hidden = !cameraStream;
+  kycPreview.hidden = !previewReady;
+  kycOpenCamera.hidden = processing || previewReady || Boolean(cameraStream);
+  kycOpenCamera.disabled = cameraOpening;
+  kycTakePhoto.hidden = !cameraStream;
+  kycTakePhoto.disabled = !kycVideo.videoWidth;
+  kycConfirmPhoto.hidden = !previewReady;
+  kycRetake.hidden = !previewReady;
+  kycPick.hidden = processing || previewReady || Boolean(cameraStream) || cameraOpening;
 }
+
+function stopKycCamera() {
+  ++cameraVersion;
+  cameraOpening = false;
+  cameraStream?.getTracks().forEach(track => track.stop());
+  cameraStream = null;
+  kycVideo.srcObject = null;
+}
+
+function clearKycPhoto() {
+  previewReady = false;
+  kycPreview.width = 1;
+  kycPreview.height = 1;
+}
+
+async function openKycCamera() {
+  const version = ++cameraVersion;
+  cameraHint = '';
+  cameraOpening = true;
+  renderKyc();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: kycState === 'selfie' ? 'user' : 'environment' } },
+      audio: false,
+    });
+    if (version !== cameraVersion || kycPanel.hidden) {
+      stream.getTracks().forEach(track => track.stop());
+      return;
+    }
+    cameraStream = stream;
+    kycVideo.srcObject = stream;
+  } catch {
+    if (version === cameraVersion) cameraHint = 'Камера недоступна. Можно выбрать фото.';
+  } finally {
+    if (version === cameraVersion) {
+      cameraOpening = false;
+      renderKyc();
+    }
+  }
+}
+
+function previewKycPhoto(source, width, height) {
+  const scale = Math.min(1, 2000 / Math.max(width, height));
+  kycPreview.width = Math.max(1, Math.round(width * scale));
+  kycPreview.height = Math.max(1, Math.round(height * scale));
+  kycPreview.getContext('2d').drawImage(source, 0, 0, kycPreview.width, kycPreview.height);
+  cameraHint = '';
+  previewReady = true;
+}
+
+kycOpenCamera.addEventListener('click', openKycCamera);
+kycVideo.addEventListener('loadedmetadata', renderKyc);
+kycTakePhoto.addEventListener('click', () => {
+  if (!cameraStream || !kycVideo.videoWidth) return;
+  previewKycPhoto(kycVideo, kycVideo.videoWidth, kycVideo.videoHeight);
+  stopKycCamera();
+  renderKyc();
+});
+kycRetake.addEventListener('click', () => {
+  clearKycPhoto();
+  renderKyc();
+  void openKycCamera();
+});
+window.addEventListener('pagehide', () => {
+  stopKycCamera();
+  clearKycPhoto();
+});
 
 async function savePassportScan() {
   kycState = 'saving';
@@ -434,19 +539,40 @@ passportPhoto.addEventListener('change', async () => {
     renderKyc();
     return;
   }
-  passportPhoto.disabled = true;
+  try {
+    const version = cameraVersion;
+    const bitmap = await createImageBitmap(file);
+    try {
+      if (version === cameraVersion && !kycPanel.hidden) previewKycPhoto(bitmap, bitmap.width, bitmap.height);
+    } finally {
+      bitmap.close();
+    }
+  } catch {
+    cameraHint = 'Не удалось открыть фото. Попробуй другой снимок.';
+  }
+  renderKyc();
+});
+
+kycConfirmPhoto.addEventListener('click', async () => {
+  if (!previewReady) return;
+  if (kycState === 'selfie') {
+    clearKycPhoto();
+    await savePassportScan();
+    return;
+  }
+  const photo = new Promise(resolve => kycPreview.toBlob(resolve, 'image/png'));
+  previewReady = false;
   kycState = 'reading';
   renderKyc();
   try {
+    const image = await photo;
+    clearKycPhoto();
     const { scanPassport } = await import('./passport-ocr.mjs?v=1');
-    kycState = await scanPassport(file);
-    if (kycState === 'recognized') await savePassportScan();
+    kycState = await scanPassport(image) === 'recognized' ? 'selfie' : 'review';
   } catch {
     kycState = 'error';
-  } finally {
-    passportPhoto.disabled = false;
-    renderKyc();
   }
+  renderKyc();
 });
 contactSupport.addEventListener('click', event => {
   if (!telegram?.openTelegramLink) return;
@@ -593,6 +719,18 @@ async function loadConfig() {
 
 const language = document.querySelector('#language');
 const english = {
+  "1 из 2 · Паспорт": "1 of 2 · Passport",
+  "2 из 2 · Селфи": "2 of 2 · Selfie",
+  "Помести лицо в овал и посмотри прямо в камеру.": "Center your face in the oval and look straight at the camera.",
+  "Помести страницу загранпаспорта в рамку. Две строки внизу должны быть видны целиком.": "Fit the passport page inside the frame. Keep both lines at the bottom fully visible.",
+  "Селфи остаётся на устройстве. Сверка лица пока не выполняется.": "The selfie stays on this device. Face matching is not enabled.",
+  "Открыть камеру": "Open camera",
+  "Сделать снимок": "Take photo",
+  "Продолжить": "Continue",
+  "Переснять": "Retake",
+  "Выбрать фото": "Choose photo",
+  "Камера недоступна. Можно выбрать фото.": "Camera unavailable. You can choose a photo instead.",
+  "Не удалось открыть фото. Попробуй другой снимок.": "Could not open this photo. Try a different one.",
   "Сохраняем статус проверки…": "Saving scan status…",
   "Строка распознана, но статус сохранить не удалось. Попробуй сохранить ещё раз.": "The scan succeeded, but the status could not be saved. Try saving again.",
   "Повторить сохранение": "Retry saving",
