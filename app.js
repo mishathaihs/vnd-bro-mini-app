@@ -26,6 +26,7 @@ const statusLabels = {
   legacy: 'Демо-заявка создана',
 };
 let apiBase = '';
+let offline = false;
 let config;
 let busy = false;
 let pending;
@@ -42,7 +43,7 @@ function update() {
   const feeKopecks = valid ? amount * config.feeBps / 100 : 0;
   vnd.value = valid ? number.format(Math.floor((amount * 100 - feeKopecks) * selected.rate / 100)) : '—';
   document.querySelector('#fee').textContent = valid ? translate('Комиссия: ') + currency.format(feeKopecks / 100) + ' ' + source.value : '';
-  submit.disabled = !valid || busy;
+  submit.disabled = !valid || busy || offline;
   return valid ? amount : null;
 }
 
@@ -58,7 +59,7 @@ function headers() {
 }
 
 function changeAmount() {
-  if (config) status.textContent = '';
+  if (config && !offline) status.textContent = '';
   update();
 }
 
@@ -132,7 +133,7 @@ historyButton.addEventListener('click', () => showHistory(true));
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const amount = update();
-  if (amount === null || busy) return;
+  if (amount === null || busy || offline) return;
   if (!telegram?.initData) {
     status.textContent = translate('Открой Mini App в Telegram, чтобы сохранить заявку.');
     return;
@@ -178,14 +179,20 @@ async function loadConfig() {
     if (source.options[1].disabled) source.value = 'RUB';
     renderQuote();
   } catch {
-    document.querySelector('#rate').textContent = translate('Курс недоступен');
-    status.textContent = translate('Не удалось связаться с сервером. Попробуй обновить страницу.');
+    offline = true;
+    config = { feeBps: 100, currencies: {
+      RUB: { rate: 300, min: 100, max: 100000 },
+      USD: { rate: 25000, min: 1, max: 1000 },
+    } };
+    status.textContent = translate('Калькулятор работает в демо. Заявки временно недоступны.');
+    renderQuote();
   }
 }
 
 
 const language = document.querySelector('#language');
 const english = {
+  "Калькулятор работает в демо. Заявки временно недоступны.": "The demo calculator is available. Orders are temporarily unavailable.",
   "Валюта отправления": "Source currency",
   "Обмен на донги": "Exchange to dong",
   "Демо-курс": "Demo rate",
@@ -275,7 +282,7 @@ function renderQuote() {
 
 source.addEventListener('change', () => {
   rub.value = String(defaults[source.value][1]);
-  status.textContent = '';
+  if (!offline) status.textContent = '';
   renderQuote();
 });
 
