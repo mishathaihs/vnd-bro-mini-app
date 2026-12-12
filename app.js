@@ -18,18 +18,22 @@ const historyPanel = document.querySelector('#history');
 const supportPanel = document.querySelector('#support');
 const kycPanel = document.querySelector('#kyc');
 const kycStatus = document.querySelector('#kyc-status');
+const kycRetrySave = document.querySelector('#kyc-retry-save');
 const kycBack = document.querySelector('#kyc-back');
 const passportPhoto = document.querySelector('#passport-photo');
 const kycSupport = document.querySelector('#kyc-support');
 const kycStatuses = {
   idle: 'Проверка ещё не начата',
   reading: 'Распознаём строки паспорта…',
+  saving: 'Сохраняем статус проверки…',
+  saveError: 'Строка распознана, но статус сохранить не удалось. Попробуй сохранить ещё раз.',
   recognized: 'Контрольные цифры паспортной строки совпали. Подлинность требует отдельной проверки.',
   review: 'Строки не удалось прочитать или сверить. Сделай более чёткое фото или обратись в поддержку.',
   file: 'Выбери фото JPEG, PNG или WebP размером до 12 МБ.',
   error: 'Не удалось запустить распознавание. Попробуй переоткрыть Mini App.',
 };
 let kycState = 'idle';
+let passportStatusLoad;
 const supportButton = document.querySelector('#open-support');
 const contactSupport = document.querySelector('#contact-support');
 const supportQuestions = document.querySelector('#support-questions');
@@ -401,8 +405,26 @@ function renderKyc() {
   kycStatus.textContent = translate(kycStatuses[kycState]);
   kycBack.textContent = translate(kycState === 'recognized' ? 'Продолжить обмен' : 'К обмену');
   kycSupport.hidden = kycState !== 'review';
+  kycRetrySave.hidden = kycState !== 'saveError';
 }
 
+async function savePassportScan() {
+  kycState = 'saving';
+  passportPhoto.disabled = true;
+  renderKyc();
+  try {
+    const receipt = await request('/api/passport-scan', { method: 'POST', headers: headers() });
+    if (!receipt.scannedAt) throw new Error('Missing scan receipt');
+    kycState = 'recognized';
+  } catch {
+    kycState = 'saveError';
+  } finally {
+    passportPhoto.disabled = false;
+    renderKyc();
+  }
+}
+
+kycRetrySave.addEventListener('click', savePassportScan);
 passportPhoto.addEventListener('change', async () => {
   const file = passportPhoto.files[0];
   passportPhoto.value = '';
@@ -418,6 +440,7 @@ passportPhoto.addEventListener('change', async () => {
   try {
     const { scanPassport } = await import('./passport-ocr.mjs?v=1');
     kycState = await scanPassport(file);
+    if (kycState === 'recognized') await savePassportScan();
   } catch {
     kycState = 'error';
   } finally {
@@ -468,12 +491,14 @@ supportAnswer.addEventListener('click', event => {
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
-  const amount = update();
-  if (amount === null || busy || offline) return;
+  if (update() === null || busy || offline) return;
   if (!telegram?.initData) {
     status.textContent = translate('Открой Mini App в Telegram, чтобы сохранить заявку.');
     return;
   }
+  await passportStatusLoad;
+  const amount = update();
+  if (amount === null || busy || calculator.hidden) return;
   if (kycState !== 'recognized') {
     await showTab('kyc');
     kycPanel.scrollIntoView({ block: 'start' });
@@ -536,6 +561,16 @@ async function loadConfig() {
     }
     config = await request('/config.json');
     if (!Number.isInteger(config.feeBps)) throw new Error();
+    if (telegram?.initData) {
+      passportStatusLoad = request('/api/passport-scan', { headers: headers() })
+        .then(({ scannedAt }) => {
+          if (scannedAt && kycState === 'idle') {
+            kycState = 'recognized';
+            renderKyc();
+          }
+        })
+        .catch(() => {});
+    }
     source.options[1].disabled = !config.currencies?.USD;
     if (source.options[1].disabled) source.value = 'RUB';
     renderQuote();
@@ -558,6 +593,9 @@ async function loadConfig() {
 
 const language = document.querySelector('#language');
 const english = {
+  "Сохраняем статус проверки…": "Saving scan status…",
+  "Строка распознана, но статус сохранить не удалось. Попробуй сохранить ещё раз.": "The scan succeeded, but the status could not be saved. Try saving again.",
+  "Повторить сохранение": "Retry saving",
   "Верификация личности": "Identity verification",
   "Выбери фото страницы загранпаспорта с двумя строками внизу. Фото обрабатывается на твоём устройстве.": "Choose a photo of the passport page with two lines at the bottom. The photo is processed on your device.",
   "Фото паспорта": "Passport photo",

@@ -7,7 +7,7 @@
   <title>VND BRO · RUB / USD → VND</title>
   <link rel="stylesheet" href="style.css?v=kyc-on-order">
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
-  <script src="app.js?v=kyc-on-order" defer></script>
+  <script src="app.js?v=remember-passport-scan" defer></script>
 </head>
 <body>
   <main>
@@ -77,6 +77,7 @@
       <label for="passport-photo" data-copy="Фото паспорта">Фото паспорта</label>
       <input id="passport-photo" class="passport-photo" type="file" accept="image/jpeg,image/png,image/webp">
       <p id="kyc-status" class="kyc-status" role="status"></p>
+      <button id="kyc-retry-save" class="order-delete" type="button" data-copy="Повторить сохранение" hidden>Повторить сохранение</button>
       <div class="kyc-links">
         <button id="kyc-back" class="order-delete" type="button" data-copy="К обмену">К обмену</button>
         <button id="kyc-support" class="order-delete" type="button" data-copy="Поддержка" hidden>Поддержка</button>
