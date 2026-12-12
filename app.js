@@ -8,6 +8,8 @@ const quoteFor = () => config?.currencies?.[source.value] ?? (source.value === '
 const vnd = document.querySelector('#vnd');
 const status = document.querySelector('#status');
 const submit = document.querySelector('#submit');
+const promoInput = document.querySelector('#promo-code');
+const promoError = 'Промокод может содержать до 32 латинских букв, цифр, дефисов и подчёркиваний.';
 const exchangeButton = document.querySelector('#open-exchange');
 const historyButton = document.querySelector('#open-history');
 const historyStatus = document.querySelector('#history-status');
@@ -113,6 +115,12 @@ async function refreshHistory(generation) {
       if (entry.feeKopecks != null) details.textContent += translate(' · комиссия ') + currency.format(entry.feeKopecks / 100) + ' ' + sourceCurrency;
       state.textContent = translate(statusLabels[entry.status] || statusLabels.legacy);
       row.append(amount, state, details);
+      if (entry.promoCode) {
+        const promo = document.createElement('span');
+        promo.className = 'order-promo';
+        promo.textContent = translate('Промокод') + ' · ' + entry.promoCode;
+        row.append(promo);
+      }
       if (entry.events?.length > 1) {
         const timeline = document.createElement('ol');
         timeline.className = 'timeline';
@@ -175,8 +183,16 @@ form.addEventListener('submit', async (event) => {
     status.textContent = translate('Открой Mini App в Telegram, чтобы сохранить заявку.');
     return;
   }
-  if (pending?.amount !== amount || pending.currency !== source.value) {
-    pending = { amount, currency: source.value, requestId: crypto.randomUUID() };
+  const rawPromo = promoInput.value.trim();
+  if (!/^[A-Za-z0-9_-]{0,32}$/.test(rawPromo)) {
+    promoInput.closest('details').open = true;
+    promoInput.focus();
+    status.textContent = translate(promoError);
+    return;
+  }
+  const promoCode = rawPromo.toUpperCase() || null;
+  if (pending?.amount !== amount || pending.currency !== source.value || pending.promoCode !== promoCode) {
+    pending = { amount, currency: source.value, promoCode, requestId: crypto.randomUUID() };
   }
   busy = true;
   submit.textContent = translate('Сохраняем…');
@@ -228,6 +244,10 @@ async function loadConfig() {
 
 const language = document.querySelector('#language');
 const english = {
+  "Ввести промокод": "Enter promo code",
+  "Промокод": "Promo code",
+  "В демо промокод сохраняется с заявкой.": "In demo mode, the code is saved with the order.",
+  [promoError]: "Use up to 32 letters A–Z, digits, hyphens, or underscores.",
   "Очистить историю": "Clear history",
   "Удалить заявку": "Delete order",
   "Удалить эту заявку?": "Delete this order?",

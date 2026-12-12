@@ -42,6 +42,12 @@ output { overflow-wrap: anywhere; }
 .arrow { text-align: center; padding: 6px; color: #ffcadd; font-size: 20px; }
 .details { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 12px; margin: 17px 0; }
 .details p { margin: 0; }
+.promo { margin: 0 0 12px; padding: 0 12px; border: 1px solid #ffffff31; border-radius: 14px; }
+.promo summary { display: list-item; padding: 12px 0; cursor: pointer; color: #ffd0df; font-size: 14px; font-weight: 650; }
+.promo label { display: block; margin-bottom: 6px; }
+.promo input { padding: 8px 10px; border: 1px solid #ffffff31; background: #1f081961; font-size: 16px; letter-spacing: normal; }
+#promo-hint, .order-promo { color: #f5cbd9; font-size: 13px; }
+#promo-hint { margin: 8px 0 12px; }
 button { width: 100%; border: 0; border-radius: 15px; min-height: 52px; padding: 12px; background: linear-gradient(115deg, #ffdee9, #efadc4); color: #420d25; font: inherit; font-weight: 700; cursor: pointer; }
 button:disabled { opacity: .56; cursor: default; }
 :focus-visible { outline: 2px solid #ffcadc; outline-offset: 4px; }
