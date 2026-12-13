@@ -105,6 +105,12 @@ let passportStatusLoad;
 let verification;
 let passportUpload;
 let selfieUpload;
+let passportOcrResult = 'unknown';
+let cameraQualityTimer;
+const qualityCanvas = document.createElement('canvas');
+qualityCanvas.width = qualityCanvas.height = 96;
+const qualityContext = qualityCanvas.getContext('2d', { willReadFrequently: true });
+const liveQuality = document.querySelector('#kyc-live-quality');
 let shownKycResult;
 const kycEntry = document.querySelector('#kyc-entry');
 const kycResult = document.querySelector('#kyc-result');
@@ -125,7 +131,8 @@ function applyVerification(record) {
   verification = record;
   renderKycEntry();
   if (changed && record) {
-    kycState = record.status === 'approved' ? 'recognized' : record.status === 'retry' ? 'idle' : record.status;
+    kycState = record.status === 'approved' ? 'recognized'
+      : record.status === 'retry' ? (record.retry_kind === 'selfie' ? 'selfie' : 'idle') : record.status;
     renderKyc();
   }
   if (!record || record.status === 'pending') return;
@@ -631,6 +638,14 @@ function renderKycRequest(entry) {
     }
   });
   actions.append(reason);
+  const retryKind = document.createElement('select');
+  retryKind.setAttribute('aria-label', translate('Что переснять'));
+  for (const [value, label] of [['both', 'Паспорт и селфи'], ['passport', 'Только паспорт'], ['selfie', 'Только селфи']]) {
+    const option = kycControl('option', label);
+    option.value = value;
+    retryKind.append(option);
+  }
+  actions.append(retryKind);
   for (const [status, label] of [['approved', 'Подтвердить'], ['rejected', 'Отклонить'], ['retry', 'Запросить снова']]) {
     const button = kycControl('button', label);
     button.addEventListener('click', async () => {
@@ -640,13 +655,13 @@ function renderKycRequest(entry) {
         reason.focus();
         return;
       }
-      const controls = actions.querySelectorAll('button, textarea');
+      const controls = actions.querySelectorAll('button, textarea, select');
       for (const control of controls) control.disabled = true;
       try {
         await request('/api/kyc-admin', {
           method: 'POST',
           headers: { ...headers(), 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: entry.id, status, reason: explanation }),
+          body: JSON.stringify({ id: entry.id, status, reason: explanation, retryKind: retryKind.value }),
         });
         if (item.isConnected) void loadKycQueue();
       } catch (error) {
@@ -656,7 +671,13 @@ function renderKycRequest(entry) {
     });
     actions.append(button);
   }
-  item.append(kycControl('strong', 'Telegram ID ' + entry.user_id), load, photos, actions, note);
+  const ocrLabels = {
+    matched: 'OCR: контрольные цифры совпали',
+    unreadable: 'OCR: строки не прочитаны или не совпали контрольные цифры',
+    unavailable: 'OCR: автоматическая проверка недоступна',
+  };
+  item.append(kycControl('strong', 'Telegram ID ' + entry.user_id),
+    kycControl('small', ocrLabels[entry.ocr_result] || 'OCR: результат отсутствует'), load, photos, actions, note);
   return item;
 }
 
@@ -712,6 +733,8 @@ function stopKycCamera() {
   cameraStream?.getTracks().forEach(track => track.stop());
   cameraStream = null;
   kycVideo.srcObject = null;
+  clearInterval(cameraQualityTimer);
+  liveQuality.textContent = '';
   if (kycViewfinder.open) kycViewfinder.close();
 }
 
@@ -737,6 +760,11 @@ async function openKycCamera() {
     }
     cameraStream = stream;
     kycVideo.srcObject = stream;
+    cameraQualityTimer = setInterval(() => {
+      if (kycVideo.readyState < 2) return;
+      const hint = photoQualityHint(kycVideo, kycVideo.videoWidth, kycVideo.videoHeight);
+      liveQuality.textContent = hint ? translate(hint) : '';
+    }, 800);
   } catch {
     if (version === cameraVersion) cameraHint = 'Камера недоступна. Можно выбрать фото.';
   } finally {
@@ -747,12 +775,40 @@ async function openKycCamera() {
   }
 }
 
+function photoQualityHint(source, width, height) {
+  if (!qualityContext || !width || !height) return '';
+  const { width: size } = qualityCanvas;
+  const sample = Math.min(width, height) * .65;
+  qualityContext.drawImage(source, (width - sample) / 2, (height - sample) / 2, sample, sample, 0, 0, size, size);
+  const { data } = qualityContext.getImageData(0, 0, size, size);
+  const luminance = new Float32Array(size * size);
+  let total = 0;
+  let glare = 0;
+  for (let i = 0; i < luminance.length; i++) {
+    const pixel = i * 4;
+    const brightness = data[pixel] * .299 + data[pixel + 1] * .587 + data[pixel + 2] * .114;
+    luminance[i] = brightness;
+    total += brightness;
+    glare += Number(brightness > 248);
+  }
+  if (total / luminance.length < 54) return 'Слишком темно. Добавь света.';
+  if (glare / luminance.length > .32) return 'Сильный засвет. Убери блики.';
+  let edges = 0;
+  for (let row = 1; row < size - 1; row++) {
+    for (let col = 1; col < size - 1; col++) {
+      const i = row * size + col;
+      edges += Math.abs(4 * luminance[i] - luminance[i - 1] - luminance[i + 1] - luminance[i - size] - luminance[i + size]);
+    }
+  }
+  return edges / ((size - 2) ** 2) < 4 ? 'Мало резких деталей. Держи камеру ровно и дождись фокуса.' : '';
+}
+
 function previewKycPhoto(source, width, height) {
   const scale = Math.min(1, 2000 / Math.max(width, height));
   kycPreview.width = Math.max(1, Math.round(width * scale));
   kycPreview.height = Math.max(1, Math.round(height * scale));
   kycPreview.getContext('2d').drawImage(source, 0, 0, kycPreview.width, kycPreview.height);
-  cameraHint = '';
+  cameraHint = photoQualityHint(kycPreview, kycPreview.width, kycPreview.height);
   previewReady = true;
 }
 
@@ -784,6 +840,7 @@ window.addEventListener('pagehide', () => {
 });
 
 async function savePassportScan() {
+  cameraHint = '';
   kycState = 'saving';
   passportPhoto.disabled = true;
   renderKyc();
@@ -791,10 +848,11 @@ async function savePassportScan() {
     const { verification: record } = await request('/api/kyc', {
       method: 'POST',
       headers: { ...headers(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ passport: passportUpload, selfie: selfieUpload }),
+      body: JSON.stringify({ passport: passportUpload, selfie: selfieUpload, ocrResult: passportOcrResult }),
     });
     if (!record) throw new Error('Missing verification');
     passportUpload = selfieUpload = null;
+    passportOcrResult = 'unknown';
     applyVerification(record);
     kycState = record.status === 'approved' ? 'recognized' : record.status;
   } catch {
@@ -810,6 +868,10 @@ kycManual.addEventListener('click', () => {
   if (!passportUpload) return;
   kycState = 'selfie';
   cameraHint = '';
+  if (verification?.status === 'retry' && verification.retry_kind === 'passport') {
+    void savePassportScan();
+    return;
+  }
   renderKyc();
 });
 
@@ -851,6 +913,7 @@ passportPhoto.addEventListener('change', async () => {
 
 kycConfirmPhoto.addEventListener('click', async () => {
   if (!previewReady) return;
+  cameraHint = '';
   if (kycState === 'selfie') {
     selfieUpload = kycPreview.toDataURL('image/jpeg', .78).split(',')[1];
     clearKycPhoto();
@@ -865,9 +928,16 @@ kycConfirmPhoto.addEventListener('click', async () => {
   try {
     const image = await photo;
     clearKycPhoto();
-    const { scanPassport } = await import('./passport-ocr.mjs?v=3');
-    kycState = await scanPassport(image) === 'recognized' ? 'selfie' : 'review';
+    const { scanPassport } = await import('./passport-ocr.mjs?v=4');
+    const recognized = await scanPassport(image) === 'recognized';
+    passportOcrResult = recognized ? 'matched' : 'unreadable';
+    if (recognized && verification?.status === 'retry' && verification.retry_kind === 'passport') {
+      await savePassportScan();
+      return;
+    }
+    kycState = recognized ? 'selfie' : 'review';
   } catch {
+    passportOcrResult = 'unavailable';
     kycState = 'error';
   }
   renderKyc();
@@ -1060,6 +1130,17 @@ async function loadConfig() {
 
 const language = document.querySelector('#language');
 const english = {
+  "Что переснять": "What to retake",
+  "Паспорт и селфи": "Passport and selfie",
+  "Только паспорт": "Passport only",
+  "Только селфи": "Selfie only",
+  "OCR: контрольные цифры совпали": "OCR: check digits matched",
+  "OCR: строки не прочитаны или не совпали контрольные цифры": "OCR: lines unreadable or check digits did not match",
+  "OCR: автоматическая проверка недоступна": "OCR: automatic reading unavailable",
+  "OCR: результат отсутствует": "OCR: no result recorded",
+  "Слишком темно. Добавь света.": "Too dark. Add more light.",
+  "Сильный засвет. Убери блики.": "Too much glare. Change the lighting.",
+  "Мало резких деталей. Держи камеру ровно и дождись фокуса.": "Low detail. Hold the camera steady and wait for focus.",
   "Продолжить с ручной проверкой": "Continue with manual review",
   "Не удалось отправить фото на проверку. Попробуй ещё раз.": "Could not submit the photos for review. Try again.",
   "Не удалось сверить паспортные строки. Можно переснять паспорт или отправить его на ручную проверку.": "The passport lines could not be checked. Retake the photo or send it for manual review.",
@@ -1073,7 +1154,7 @@ const english = {
   "Верификация подтверждена": "Verification approved",
   "Верификация отклонена": "Verification rejected",
   "Нужно отправить документы заново": "Please resubmit your documents",
-  "После подтверждения селфи оба фото будут отправлены администратору для ручной проверки.": "Confirming the selfie sends both photos to an administrator for manual review.",
+  "Подтверждённые фото отправляются администратору для ручной проверки.": "Confirmed photos are sent to an administrator for manual review.",
   "Не удалось обновить статус проверки.": "Could not refresh verification status.",
   "Показать фото": "View photos",
   "Паспорт": "Passport",

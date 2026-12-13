@@ -12,6 +12,15 @@ function validDigit(value, digit) {
   return String(sum % 10) === digit;
 }
 
+function validDate(value) {
+  if (!/^\d{6}$/.test(value)) return false;
+  const year = 2000 + Number(value.slice(0, 2));
+  const month = Number(value.slice(2, 4));
+  const day = Number(value.slice(4, 6));
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
 export function inspectPassportLines(text) {
   const lines = text.toUpperCase().replace(/[‹«〈]/g, '<').split(/\r?\n/)
     .map(line => line.replace(/\s/g, ''))
@@ -29,11 +38,11 @@ export function inspectPassportLines(text) {
       + numericReading(reading[43]);
     const birth = lower.slice(13, 19);
     const expiry = lower.slice(21, 27);
-    if (!/^\d{6}$/.test(birth)) continue;
+    if (!validDate(birth) || !/^[A-Z<]{3}$/.test(lower.slice(10, 13)) || !/^[MFX<]$/.test(lower[20])) continue;
     const layoutValid = domestic
       ? /^\d{10}$/.test(lower.slice(0, 10)) && /^\d{13}<\d$/.test(lower.slice(28, 43))
         && validDigit(lower.slice(28, 42), lower[42])
-      : /^\d{6}$/.test(expiry) && validDigit(expiry, lower[27]);
+      : validDate(expiry) && validDigit(expiry, lower[27]);
     if (validDigit(lower.slice(0, 9), lower[9])
         && validDigit(birth, lower[19])
         && layoutValid
