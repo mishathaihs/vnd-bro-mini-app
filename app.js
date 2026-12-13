@@ -1117,7 +1117,7 @@ async function loadConfig() {
     }
   } catch {
     offline = true;
-    config = { feeBps: 400, currencies: {
+    config = { feeBps: 200, currencies: {
       RUB: { rate: 300, min: 100, max: 1000000 },
       USD: { rate: 25000, min: 1, max: 10000 },
     } };
